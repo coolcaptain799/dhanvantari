@@ -87,7 +87,7 @@ def _translate_qmark_placeholders(query):
             output.extend((char, next_char))
             index += 2
         elif char == "$":
-            match = re.match(r"\\$[A-Za-z_][A-Za-z0-9_]*\\$|\\$\\$", query[index:])
+            match = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", query[index:])
             if match:
                 dollar_tag = match.group(0)
                 state = "dollar_quote"
