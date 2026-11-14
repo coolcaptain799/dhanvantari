@@ -152,5 +152,16 @@ class TestDDIIdentityResolution(unittest.TestCase):
         pubchem.assert_not_called()
 
 
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_provider_exception_details_are_not_returned_in_identity_payload(self, normalize, pubchem):
+        normalize.side_effect = RuntimeError("PRIVATE_TOKEN rxnorm.invalid")
+        pubchem.side_effect = RuntimeError("PRIVATE_TOKEN pubchem.invalid")
+        result = resolve_ddi_identity("example medicine")
+        serialized = str(result)
+        self.assertNotIn("PRIVATE_TOKEN", serialized)
+        self.assertNotIn("rxnorm.invalid", serialized)
+        self.assertNotIn("pubchem.invalid", serialized)
+
 if __name__ == "__main__":
     unittest.main()
