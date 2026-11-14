@@ -179,9 +179,10 @@ def _build_molecular_identity(pubchem_result, medicine_name):
     try:
         chembl_molecule = _retrieve_chembl_molecule(medicine_name)
     except Exception as exc:
+        print(f"[Dhanvantari] ChEMBL identity retrieval failed: {type(exc).__name__}")
         chembl_molecule = {
             "status": "error",
-            "message": str(exc),
+            "message": "ChEMBL identity retrieval failed; provider diagnostics were withheld.",
         }
 
     assessment = assess_ddi_molecular_identity(
@@ -233,10 +234,11 @@ def resolve_ddi_identity(medicine_name):
     try:
         rxnorm_result = normalize_medicine(medicine_name)
     except Exception as exc:
+        print(f"[Dhanvantari] RxNorm DDI identity lookup failed: {type(exc).__name__}")
         rxnorm_result = {
             "status": "error",
             "input_name": medicine_name,
-            "message": str(exc),
+            "message": "RxNorm identity lookup failed; provider diagnostics were withheld.",
         }
 
     try:
@@ -248,11 +250,12 @@ def resolve_ddi_identity(medicine_name):
             ),
         )
     except Exception as exc:
+        print(f"[Dhanvantari] PubChem DDI identity lookup failed: {type(exc).__name__}")
         pubchem_result = {
             "status": "error",
             "identity_status": "unverified",
             "input_name": medicine_name,
-            "message": str(exc),
+            "message": "PubChem identity lookup failed; provider diagnostics were withheld.",
         }
 
     molecular_identity = _build_molecular_identity(

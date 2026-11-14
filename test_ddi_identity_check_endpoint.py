@@ -136,6 +136,19 @@ class TestDDIIdentityCheckEndpoint(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("affected_drug", body["message"])
 
+    @patch("engine.clinical_ddi_correlator.resolve_and_correlate_clinical_ddi_evidence")
+    def test_ddi_endpoint_does_not_leak_internal_exception_details(self, resolver):
+        resolver.side_effect = RuntimeError("PRIVATE_PROVIDER_TOKEN secret.invalid/path")
+        status, body = self.post({
+            "perpetrator_drug": "drug-a",
+            "affected_drug": "drug-b",
+        })
+        self.assertEqual(status, 502)
+        serialized = json.dumps(body)
+        self.assertNotIn("PRIVATE_PROVIDER_TOKEN", serialized)
+        self.assertNotIn("secret.invalid", serialized)
+        self.assertEqual(body["code"], "DDI_IDENTITY_ASSESSMENT_FAILED")
+
     def test_unknown_post_route_is_not_found(self):
         status, body = self.post({
             "perpetrator_drug": "drug-a",

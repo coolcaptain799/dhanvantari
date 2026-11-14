@@ -55,6 +55,9 @@ jobs:
       - name: Compile application packages
         run: python -m compileall -q APIs database engine webapp main.py
 
+      - name: Validate browser JavaScript syntax
+        run: node --check webapp/static/app.js
+
       - name: Run complete regression suite
         run: python -m pytest -q
 
