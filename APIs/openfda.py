@@ -121,15 +121,11 @@ def search_by_brand_name(
             + str(int(limit))
         )
 
-        result = _get_json(
-            url,
-            timeout=10
-        )
-
-        results = result.get(
-            "results",
-            []
-        )
+        response = _get_json(url, timeout=10)
+        if response.get("status") != "success":
+            return response
+        result = response["data"]
+        results = result.get("results", [])
 
         return {
             "status": "success",
@@ -146,7 +142,7 @@ def search_by_brand_name(
             "status": "error",
             "search_type": "brand_name",
             "search_value": brand_name,
-            "message": str(e)
+            "message": "openFDA lookup could not be completed."
         }
 
 
