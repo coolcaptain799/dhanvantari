@@ -68,7 +68,8 @@ def _resolve_components(
             isinstance(identity, dict)
             and identity.get("status") == "resolved"
             and identity.get("ddi_identity_eligible") is True
-            and (resolved_id is None or resolved_id == ingredient["rxnorm_id"])
+            and resolved_id is not None
+            and resolved_id == ingredient["rxnorm_id"]
         )
         component = {
             **ingredient,
@@ -82,7 +83,7 @@ def _resolve_components(
         else:
             component["resolution_status"] = (
                 "rxnorm_identity_mismatch"
-                if resolved_id is not None and resolved_id != ingredient["rxnorm_id"]
+                if resolved_id != ingredient["rxnorm_id"]
                 else "unresolved"
             )
             unresolved.append(component)
@@ -185,13 +186,13 @@ def analyze_combination_ddi(
             for item in directional_results
         )
         statuses = [item["result"].get("status") for item in directional_results]
-        if evidence_count:
-            pair_status = "recommendations_found"
-        elif any(status in {
+        if any(status in {
             "source_error", "retrieval_incomplete", "identity_unavailable",
             "blocked_by_identity_gate", "no_validated_label"
         } for status in statuses):
             pair_status = "retrieval_incomplete"
+        elif evidence_count:
+            pair_status = "recommendations_found"
         else:
             pair_status = "no_recommendations_identified"
         pairs.append({
