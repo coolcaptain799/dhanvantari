@@ -58,6 +58,34 @@ class TestEvidenceProvenanceQuality(unittest.TestCase):
         build_evidence_report(record)
         self.assertEqual(record, before)
 
+
+    def test_doi_identifiers_are_normalized_and_reported(self):
+        item = _record({"doi": "https://doi.org/10.1000/ABC-123"})[
+            "pharmacology"]["pharmacokinetics"]["quantitative_parameters"][0]
+        result = assess_evidence_record_quality(item)
+        self.assertEqual(result["provenance_identifiers"],
+                         [{"type": "doi", "value": "10.1000/abc-123"}])
+
+    def test_shared_document_identifier_is_flagged_without_deduplication(self):
+        record = _record({"document_id": "SPL-001", "section": "12.3"})
+        item = record["pharmacology"]["pharmacokinetics"]["quantitative_parameters"][0]
+        report_input = deepcopy(record)
+        report_input["pharmacology"]["pharmacokinetics"]["quantitative_parameters"] = [
+            item, {**deepcopy(item), "value": "Cmax 130 ng/mL"}
+        ]
+        report = build_evidence_report(report_input)["provenance_quality"]
+        self.assertEqual(report["duplicate_identifier_group_count"], 1)
+        self.assertEqual(report["duplicate_identifier_groups"][0]["identifier_type"], "document_id")
+        self.assertEqual(report["duplicate_identifier_groups"][0]["record_count"], 2)
+        self.assertEqual(report["total_records"], 2)
+
+    def test_setid_alias_is_normalized_to_set_id(self):
+        item = _record({"setid": "ABC-123"})[
+            "pharmacology"]["pharmacokinetics"]["quantitative_parameters"][0]
+        result = assess_evidence_record_quality(item)
+        self.assertEqual(result["provenance_identifiers"],
+                         [{"type": "set_id", "value": "abc-123"}])
+
     def test_plain_source_evidence_text_counts_as_traceability(self):
         item = _record("DailyMed label text, section 12.3")[
             "pharmacology"]["pharmacokinetics"]["quantitative_parameters"][0]
