@@ -51,10 +51,8 @@ def _pair_specific(record: Any) -> bool:
     # A name match only proves that the label mentions the other medicine.
     # It does not make generic label context or a CYP mechanism pair-specific
     # clinical evidence. Promote only explicitly classified pair-level records.
-    if category == "pair_specific_clinical_pk":
-        return True
-
     if category in {
+        "pair_specific_clinical_pk",
         "pair_specific_recommendation",
         "avoid_concomitant_use",
         "dose_adjustment",
