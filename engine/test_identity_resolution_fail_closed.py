@@ -72,3 +72,43 @@ def test_unresolved_product_ingredients_never_become_a_single_ingredient():
     assert result["resolution_scope"] == "multi_or_unresolved_ingredient_product"
     assert result.get("rxnorm_id") is None
     assert result.get("name") is None
+
+
+def test_rxnorm_properties_transport_error_is_not_misreported_as_not_found():
+    with patch(
+        "engine.identity_resolver.build_identity_record",
+        return_value={
+            "status": "success",
+            "rxnorm_id": "12345",
+            "normalized_name": "Example ingredient",
+        },
+    ), patch(
+        "engine.normalizer.get_rxnorm_properties",
+        return_value={"status": "error", "message": "RxNorm properties timeout"},
+    ):
+        from engine.identity_resolver import resolve_ingredient_identity
+        result = resolve_ingredient_identity("Example ingredient")
+
+    assert result["status"] == "error"
+    assert result["resolution_stage"] == "rxnorm_properties"
+    assert result["rxnorm_id"] == "12345"
+    assert result["message"] == "RxNorm properties timeout"
+
+
+def test_genuine_missing_rxnorm_properties_remains_not_found():
+    with patch(
+        "engine.identity_resolver.build_identity_record",
+        return_value={
+            "status": "success",
+            "rxnorm_id": "12345",
+            "normalized_name": "Example ingredient",
+        },
+    ), patch(
+        "engine.normalizer.get_rxnorm_properties",
+        return_value={"status": "not_found", "message": "No properties"},
+    ):
+        from engine.identity_resolver import resolve_ingredient_identity
+        result = resolve_ingredient_identity("Example ingredient")
+
+    assert result["status"] == "not_found"
+    assert result["rxnorm_id"] == "12345"
