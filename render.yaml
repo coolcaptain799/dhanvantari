@@ -3,7 +3,7 @@ services:
     name: dhanvantari-api
     runtime: docker
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /api/health/ready
     envVars:
       - key: DHANVANTARI_ENV
         value: production
@@ -11,7 +11,13 @@ services:
         value: "1"
       - key: DHANVANTARI_HOST
         value: 0.0.0.0
+      - key: DHANVANTARI_TLS_TERMINATED
+        value: "1"
       - key: DHANVANTARI_API_TOKEN
         generateValue: true
-      - key: DHANVANTARI_DATABASE_PATH
-        value: /var/lib/dhanvantari/dhanvantari.db
+      - key: DHANVANTARI_SESSION_SECRET
+        generateValue: true
+      - key: DHANVANTARI_WEB_PASSWORD
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
