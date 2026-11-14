@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ARCHIVE="Dhanvantari_Canonical_Working.zip"
+          ARCHIVE=".github/workflows/Dhanvantari_Canonical_Working.zip"
 
           if [ ! -f "$ARCHIVE" ]; then
             echo "Project ZIP not found."
