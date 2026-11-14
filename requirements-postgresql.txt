@@ -1,3 +1,4 @@
-# Optional dependency for the forthcoming PostgreSQL repository adapter.
-# Installing this package alone does NOT enable PostgreSQL runtime support.
+# Optional PostgreSQL driver dependency for DATABASE_URL deployments.
+# The runtime adapter is implemented in database.connection and covered by
+# the PostgreSQL 16 GitHub Actions integration test.
 psycopg[binary]>=3.2,<4
