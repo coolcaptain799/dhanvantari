@@ -206,7 +206,7 @@ def get_cids_by_name(medicine_name):
 
         return {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
