@@ -33,16 +33,23 @@ def _pairing_key(fact):
     if not all((subject, fact_id, domain, source)):
         return None
 
-    interacting_drug = None
+    interaction_partner = None
     if domain == "drug_drug_interactions" and status == "normalized_structured":
-        interacting_drug = _clean(fact.get("interacting_drug"))
-        if not interacting_drug:
+        # Enzyme-interaction facts identify the interacting medicine by name.
+        # Reciprocal clinical PK facts instead identify the affected medicine.
+        # Both are required grouping dimensions; otherwise PK exposure ratios
+        # silently disappear from cross-source comparison candidates.
+        interaction_partner = (
+            _clean(fact.get("interacting_drug"))
+            or _clean(fact.get("affected_drug"))
+        )
+        if not interaction_partner:
             return None
 
     # Keep structured and class-level facts in separate groups.
     return (
         subject.casefold(), domain, status, fact_id.casefold(),
-        interacting_drug.casefold() if interacting_drug else None,
+        interaction_partner.casefold() if interaction_partner else None,
     )
 
 
@@ -101,10 +108,30 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
                 for fact_a in by_source[source_a]:
                     for fact_b in by_source[source_b]:
                         candidate_count += 1
-                        result = eligibility_function(
-                            _eligibility_record(fact_a),
-                            _eligibility_record(fact_b),
-                        )
+                        try:
+                            result = eligibility_function(
+                                _eligibility_record(fact_a),
+                                _eligibility_record(fact_b),
+                            )
+                        except Exception:
+                            result = None
+
+                        # A broken or malformed eligibility adapter must not
+                        # crash the report or accidentally qualify evidence.
+                        if not isinstance(result, dict) or not isinstance(
+                            result.get("eligible"), bool
+                        ):
+                            result = {
+                                "eligible": False,
+                                "status": "eligibility_evaluation_failed",
+                                "reasons": ["eligibility_evaluation_failed"],
+                                "missing_context": [],
+                                "interpretation": (
+                                    "Comparison eligibility could not be "
+                                    "established; retain both source records."
+                                ),
+                            }
+
                         pair = {
                             "subject": fact_a.get("subject"),
                             "domain": fact_a.get("domain"),
