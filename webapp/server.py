@@ -663,6 +663,10 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             self._handle_unified_clinical_intelligence()
             return
 
+        if parsed.path == "/api/ddi/combination-check":
+            self._handle_combination_ddi_check()
+            return
+
         if parsed.path != "/api/ddi/identity-check":
             self._send_json(404, {"status": "not_found", "message": "Endpoint not found."})
             return
@@ -756,7 +760,7 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
                     "dose_adjustment": [],
                     "monitoring": [],
                     "evidence_count": 0,
-                    "source_message": str(recommendation_error),
+                    "source_message": "Recommendation retrieval failed; provider diagnostics were withheld.",
                     "interpretation_limit": (
                         "Recommendation retrieval failed; no negative interaction "
                         "conclusion can be drawn."
@@ -810,11 +814,64 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             }
             self._send_json(200, response)
         except Exception as exc:
+            print(f"[Dhanvantari] DDI identity assessment failed: {type(exc).__name__}")
             self._send_json(502, {
                 "status": "error",
+                "code": "DDI_IDENTITY_ASSESSMENT_FAILED",
                 "message": "The DDI identity assessment could not be completed.",
-                "detail": str(exc),
             })
+        return
+
+    def _handle_combination_ddi_check(self) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self._send_json(400, {"status": "error", "message": "A valid Content-Length header is required."})
+            return
+        if content_length <= 0 or content_length > 8192:
+            self._send_json(400, {"status": "error", "message": "Request body must be between 1 and 8192 bytes."})
+            return
+        try:
+            payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(400, {"status": "error", "message": "Request body must contain valid UTF-8 JSON."})
+            return
+        if not isinstance(payload, dict):
+            self._send_json(400, {"status": "error", "message": "JSON request body must be an object."})
+            return
+        perpetrator_name = payload.get("perpetrator_product")
+        affected_name = payload.get("affected_product")
+        for field, value in (("perpetrator_product", perpetrator_name), ("affected_product", affected_name)):
+            if not isinstance(value, str) or not value.strip():
+                self._send_json(400, {"status": "error", "message": field + " is required."})
+                return
+            if len(value.strip()) > MAX_QUERY_LENGTH:
+                self._send_json(400, {"status": "error", "message": field + " exceeds the allowed length."})
+                return
+        try:
+            from engine.identity_resolver import resolve_medication_identity
+            from engine.combination_ddi import analyze_combination_ddi
+            def resolve_product(name):
+                resolution = resolve_medication_identity(name.strip())
+                if not isinstance(resolution, dict) or resolution.get("status") != "success":
+                    state = resolution.get("status", "error") if isinstance(resolution, dict) else "error"
+                    return {"status": "unresolved", "resolution_status": state}
+                if resolution.get("type") == "ingredient":
+                    ingredient = {"rxnorm_id": resolution.get("rxnorm_id"), "name": resolution.get("name"), "tty": resolution.get("tty")}
+                    return {"status": "success", "ingredient_resolution_status": "success", "ingredients": [ingredient]}
+                product = resolution.get("product_resolution")
+                if not isinstance(product, dict):
+                    return {"status": "unresolved", "resolution_status": "product_identity_missing"}
+                return {"status": product.get("status"), "ingredient_resolution_status": product.get("ingredient_resolution_status"), "ingredients": product.get("ingredients"), "product_resolution": product}
+            result = analyze_combination_ddi(resolve_product(perpetrator_name), resolve_product(affected_name))
+            result["query"] = {"perpetrator_product": perpetrator_name.strip(), "affected_product": affected_name.strip()}
+            result["assessment_type"] = "component_wise_clinical_ddi"
+            result["evidence_source"] = "openFDA"
+            result["interpretation_limit"] = str(result.get("interpretation_limit") or "") + " Explicit label evidence only; no individualized clinical risk calculation or safety guarantee is provided."
+            self._send_json(200 if result.get("analysis_complete") else 422, result)
+        except Exception as exc:
+            print("[Dhanvantari] Combination DDI assessment failed: " + type(exc).__name__)
+            self._send_json(502, {"status": "error", "code": "COMBINATION_DDI_ASSESSMENT_FAILED", "message": "The combination DDI assessment could not be completed."})
         return
 
     def _handle_dose_rule_request(self, calculate: bool) -> None:
