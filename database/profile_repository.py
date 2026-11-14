@@ -69,7 +69,7 @@ def save_profile(
     last_verified_at=None,
     db_path=None,
 ):
-    """Save a complete medicine profile in SQLite."""
+    """Save a complete medicine profile in the configured database backend."""
 
     if not isinstance(profile, dict):
         raise TypeError("profile must be a dictionary")
