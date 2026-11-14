@@ -19,6 +19,8 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
+import threading
+import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from http.cookies import SimpleCookie
@@ -44,6 +46,47 @@ DEFAULT_REQUEST_TIMEOUT_SECONDS = 15
 
 SESSION_COOKIE_NAME = "dhanvantari_session"
 SESSION_TTL_SECONDS = 8 * 60 * 60
+
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+_LOGIN_ATTEMPTS = {}
+_LOGIN_ATTEMPTS_LOCK = threading.Lock()
+
+def _login_rate_limit(client_key: str, now=None):
+    """Return remaining lockout seconds, or zero when another attempt is allowed."""
+    current = time.monotonic() if now is None else now
+    with _LOGIN_ATTEMPTS_LOCK:
+        # Bound memory even if an attacker rotates source addresses.
+        expired = [key for key, value in _LOGIN_ATTEMPTS.items()
+                   if current - value["window_start"] >= LOGIN_WINDOW_SECONDS
+                   and current >= value["blocked_until"]]
+        for key in expired:
+            _LOGIN_ATTEMPTS.pop(key, None)
+        state = _LOGIN_ATTEMPTS.get(client_key)
+        if state is None:
+            return 0
+        if current < state["blocked_until"]:
+            return max(1, int(state["blocked_until"] - current + 0.999))
+        if current - state["window_start"] >= LOGIN_WINDOW_SECONDS:
+            _LOGIN_ATTEMPTS.pop(client_key, None)
+        return 0
+
+def _record_login_failure(client_key: str, now=None):
+    current = time.monotonic() if now is None else now
+    with _LOGIN_ATTEMPTS_LOCK:
+        state = _LOGIN_ATTEMPTS.get(client_key)
+        if state is None or current - state["window_start"] >= LOGIN_WINDOW_SECONDS:
+            state = {"window_start": current, "failures": 0, "blocked_until": 0.0}
+        state["failures"] += 1
+        if state["failures"] >= LOGIN_FAILURE_LIMIT:
+            state["blocked_until"] = current + LOGIN_WINDOW_SECONDS
+        _LOGIN_ATTEMPTS[client_key] = state
+        return max(0, int(state["blocked_until"] - current + 0.999))
+
+def _clear_login_failures(client_key: str):
+    with _LOGIN_ATTEMPTS_LOCK:
+        _LOGIN_ATTEMPTS.pop(client_key, None)
+
 
 def _session_secret() -> bytes:
     secret = os.environ.get("DHANVANTARI_SESSION_SECRET") or os.environ.get("DHANVANTARI_API_TOKEN", "")
@@ -505,10 +548,28 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
                 self._send_json(400, {"status": "error", "message": "A valid JSON sign-in request is required."})
                 return
+            client_key = self.client_address[0] if self.client_address else "unknown"
+            retry_after = _login_rate_limit(client_key)
+            if retry_after:
+                self.send_response(429)
+                self.send_header("Retry-After", str(retry_after))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             supplied = payload.get("password", "") if isinstance(payload, dict) else ""
             if not isinstance(supplied, str) or not hmac.compare_digest(supplied, expected):
+                retry_after = _record_login_failure(client_key)
+                if retry_after:
+                    self.send_response(429)
+                    self.send_header("Retry-After", str(retry_after))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 self._send_json(401, {"status": "unauthorized", "message": "Incorrect sign-in password."})
                 return
+            _clear_login_failures(client_key)
             token = _make_session_token()
             secure = "; Secure" if (os.environ.get("DHANVANTARI_ENV", "").strip().lower() == "production" or os.environ.get("DHANVANTARI_TLS_TERMINATED", "0").lower() in {"1", "true", "yes"}) else ""
             body = b'{"status":"success","authenticated":true}'
@@ -526,7 +587,8 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Set-Cookie", f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+            secure = "; Secure" if (os.environ.get("DHANVANTARI_ENV", "").strip().lower() == "production" or os.environ.get("DHANVANTARI_TLS_TERMINATED", "0").lower() in {"1", "true", "yes"}) else ""
+            self.send_header("Set-Cookie", f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
