@@ -390,7 +390,7 @@ def _strength_matches(
     # Match complete strength tokens, not substrings: 5 mg must not match
     # 15 mg or 50 mg. Trailing dosage-form text remains permitted.
     return re.search(
-        r"(?<![a-z0-9])" + re.escape(requested) + r"(?![a-z0-9])",
+        r"(?<![a-z0-9.])" + re.escape(requested) + r"(?![a-z0-9.])",
         candidate,
     ) is not None
 
