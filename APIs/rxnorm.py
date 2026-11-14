@@ -2,6 +2,8 @@ import urllib.request
 import urllib.parse
 import json
 
+from APIs.provider_errors import safe_exception_message
+
 
 RXNORM_BASE_URL = (
     "https://rxnav.nlm.nih.gov/REST"
@@ -9,23 +11,15 @@ RXNORM_BASE_URL = (
 
 
 def _get_json(url, timeout=8):
-    """
-    Request JSON data from RxNorm.
-
-    A short timeout prevents the application from
-    appearing frozen when RxNorm is temporarily slow.
-    """
-
-    response = urllib.request.urlopen(
-        url,
-        timeout=timeout
-    )
-
-    data = response.read().decode(
-        "utf-8"
-    )
-
-    return json.loads(data)
+    """Request RxNorm JSON with bounded timeout and sanitized errors."""
+    try:
+        response = urllib.request.urlopen(url, timeout=timeout)
+        payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("invalid response shape")
+        return payload
+    except Exception as exc:
+        raise RuntimeError(safe_exception_message("RxNorm", exc)) from None
 
 
 def search_medicine(medicine_name):
@@ -156,7 +150,7 @@ def search_medicine(medicine_name):
         return {
             "status": "error",
             "input_name": medicine_name,
-            "message": str(e)
+            "message": "RxNorm lookup could not be completed."
         }
 
 

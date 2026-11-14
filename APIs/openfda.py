@@ -2,6 +2,8 @@ import urllib.request
 import urllib.parse
 import json
 
+from APIs.provider_errors import classify_provider_exception
+
 
 OPENFDA_BASE_URL = (
     "https://api.fda.gov/drug/label.json"
@@ -13,20 +15,15 @@ OPENFDA_BASE_URL = (
 # ============================================================
 
 def _get_json(url, timeout=10):
-    """
-    Request JSON data from openFDA.
-    """
-
-    response = urllib.request.urlopen(
-        url,
-        timeout=timeout
-    )
-
-    data = response.read().decode(
-        "utf-8"
-    )
-
-    return json.loads(data)
+    """Request JSON data from openFDA with sanitized failures."""
+    try:
+        response = urllib.request.urlopen(url, timeout=timeout)
+        payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict):
+            return {"status": "error", "error": "invalid_response", "message": "openFDA returned an unexpected response format.", "retryable": False}
+        return {"status": "success", "data": payload}
+    except Exception as exc:
+        return classify_provider_exception("openFDA", exc)
 
 
 # ============================================================
@@ -64,15 +61,11 @@ def search_by_generic_name(
             + str(int(limit))
         )
 
-        result = _get_json(
-            url,
-            timeout=10
-        )
-
-        results = result.get(
-            "results",
-            []
-        )
+        response = _get_json(url, timeout=10)
+        if response.get("status") != "success":
+            return response
+        result = response["data"]
+        results = result.get("results", [])
 
         return {
             "status": "success",
@@ -89,7 +82,7 @@ def search_by_generic_name(
             "status": "error",
             "search_type": "generic_name",
             "search_value": generic_name,
-            "message": str(e)
+            "message": "openFDA lookup could not be completed."
         }
 
 
@@ -128,15 +121,11 @@ def search_by_brand_name(
             + str(int(limit))
         )
 
-        result = _get_json(
-            url,
-            timeout=10
-        )
-
-        results = result.get(
-            "results",
-            []
-        )
+        response = _get_json(url, timeout=10)
+        if response.get("status") != "success":
+            return response
+        result = response["data"]
+        results = result.get("results", [])
 
         return {
             "status": "success",
@@ -153,7 +142,7 @@ def search_by_brand_name(
             "status": "error",
             "search_type": "brand_name",
             "search_value": brand_name,
-            "message": str(e)
+            "message": "openFDA lookup could not be completed."
         }
 
 

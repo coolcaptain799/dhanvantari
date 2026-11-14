@@ -7,40 +7,16 @@ DEFAULT_TIMEOUT = 20
 
 def _get_json(endpoint, params=None):
     url = f"{RXCLASS_BASE_URL}/{endpoint}"
-
     try:
-        response = requests.get(
-            url,
-            params=params or {},
-            timeout=DEFAULT_TIMEOUT,
-        )
+        response = requests.get(url, params=params or {}, timeout=DEFAULT_TIMEOUT)
         response.raise_for_status()
-
-        try:
-            return {
-                "status": "success",
-                "data": response.json(),
-            }
-        except ValueError:
-            return {
-                "status": "error",
-                "error": "invalid_json",
-                "message": "RxClass returned a non-JSON response.",
-            }
-
-    except requests.Timeout:
-        return {
-            "status": "error",
-            "error": "timeout",
-            "message": "RxClass request timed out.",
-        }
-
-    except requests.RequestException as exc:
-        return {
-            "status": "error",
-            "error": "request_error",
-            "message": str(exc),
-        }
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return {"status": "error", "error": "invalid_response", "message": "RxClass returned an unexpected response format.", "retryable": False}
+        return {"status": "success", "data": payload}
+    except Exception as exc:
+        from APIs.provider_errors import classify_provider_exception
+        return classify_provider_exception("RxClass", exc)
 
 
 def get_atc_classes_by_rxcui(rxcui):

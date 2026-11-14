@@ -18,6 +18,8 @@ import urllib.request
 import urllib.parse
 import json
 
+from APIs.provider_errors import safe_exception_message
+
 
 PUBCHEM_BASE_URL = (
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug"
@@ -44,24 +46,24 @@ PUBCHEM_PROPERTY_FIELDS = (
 
 
 def _get_json(url):
-    """
-    Request JSON data from PubChem.
-    """
-
-    response = urllib.request.urlopen(
-        url,
-        timeout=15
-    )
-
-    data = response.read().decode("utf-8")
-
-    return json.loads(data)
+    """Request JSON from PubChem; never leak URL or transport exception text."""
+    try:
+        response = urllib.request.urlopen(url, timeout=15)
+        payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("invalid response")
+        return payload
+    except Exception as exc:
+        raise RuntimeError(safe_exception_message("PubChem", exc)) from None
 
 
 def _get_text(url):
     """Retrieve a text payload such as an SDF structure record."""
-    with urllib.request.urlopen(url, timeout=20) as response:
-        return response.read().decode("utf-8", errors="replace")
+    try:
+        with urllib.request.urlopen(url, timeout=20) as response:
+            return response.read().decode("utf-8", errors="replace")
+    except Exception as exc:
+        raise RuntimeError(safe_exception_message("PubChem", exc)) from None
 
 
 def get_structure_by_cid(cid, prefer_3d=True):
@@ -97,7 +99,7 @@ def get_structure_by_cid(cid, prefer_3d=True):
                 "url": url,
             }
         except Exception as exc:
-            errors.append({"record_type": record_type, "message": str(exc)})
+            errors.append({"record_type": record_type, "message": safe_exception_message("PubChem", exc)})
 
     return {"status": "not_available", "source": "PubChem PUG REST",
             "cid": normalized_cid,
@@ -149,7 +151,7 @@ def get_pug_view_record_by_cid(cid):
             "status": "error",
             "source": "PubChem PUG-View",
             "cid": cid,
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
@@ -204,7 +206,7 @@ def get_cids_by_name(medicine_name):
 
         return {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
