@@ -133,6 +133,44 @@ class CombinationDDIOrchestrationTests(unittest.TestCase):
         self.assertEqual(result["pair_count"], 1)
         self.assertEqual(len(result["pairs"][0]["directional_results"]), 2)
 
+
+    def test_missing_component_rxnorm_id_blocks_analysis(self):
+        def missing_id_resolver(name):
+            result = _resolver(name)
+            result["rxnorm"].pop("rxnorm_id", None)
+            return result
+
+        result = analyze_combination_ddi(
+            _product(["ingredient-a"], ["101"]),
+            _product(["ingredient-c"], ["201"]),
+            identity_resolver=missing_id_resolver,
+            pair_evaluator=lambda *args: {"status": "recommendations_found", "evidence_count": 1},
+        )
+        self.assertEqual(result["status"], "identity_incomplete")
+        self.assertEqual(
+            result["unresolved_components"][0]["resolution_status"],
+            "rxnorm_identity_mismatch",
+        )
+
+    def test_evidence_in_one_direction_does_not_hide_other_direction_failure(self):
+        calls = {"count": 0}
+
+        def evaluate(identity_pair, perpetrator, affected):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return {"status": "recommendations_found", "evidence_count": 1}
+            return {"status": "source_error", "evidence_count": 0}
+
+        result = analyze_combination_ddi(
+            _product(["ingredient-a"], ["101"]),
+            _product(["ingredient-c"], ["201"]),
+            identity_resolver=_resolver,
+            pair_evaluator=evaluate,
+        )
+        self.assertEqual(result["status"], "retrieval_incomplete")
+        self.assertFalse(result["analysis_complete"])
+        self.assertEqual(result["pairs"][0]["evidence_count"], 1)
+
     def test_same_ingredient_on_both_sides_skips_self_interaction(self):
         calls = []
         result = analyze_combination_ddi(
