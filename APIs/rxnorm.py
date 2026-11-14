@@ -156,7 +156,7 @@ def search_medicine(medicine_name):
         return {
             "status": "error",
             "input_name": medicine_name,
-            "message": str(e)
+            "message": "RxNorm lookup could not be completed."
         }
 
 
