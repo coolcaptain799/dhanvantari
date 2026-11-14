@@ -61,6 +61,17 @@
           <button id="ddi-check-button" type="submit">Check pair</button>
         </form>
         <div id="ddi-check-result" class="stack" aria-live="polite"></div>
+        <hr>
+        <h4>Combination-product interaction analysis</h4>
+        <p class="muted small">Use verified generic or specific product names. Every active-ingredient pair is assessed independently; unresolved ingredients block a complete conclusion.</p>
+        <form id="ddi-combination-form" class="search-form" style="margin-top:12px">
+          <label class="sr-only" for="ddi-perpetrator-product">First product or medicine</label>
+          <input id="ddi-perpetrator-product" maxlength="160" placeholder="First medicine or product" autocomplete="off" required>
+          <label class="sr-only" for="ddi-affected-product">Second product or medicine</label>
+          <input id="ddi-affected-product" maxlength="160" placeholder="Second medicine or product" autocomplete="off" required>
+          <button id="ddi-combination-button" type="submit">Analyze ingredients</button>
+        </form>
+        <div id="ddi-combination-result" class="stack" aria-live="polite"></div>
       </article>
       <article class="panel"><h3>Evidence and provenance</h3><p class="muted small">Open the record to inspect the structured evidence returned by the engine. A missing result is not evidence that a medicine has no effect or risk.</p><details><summary>View complete structured medicine record</summary><pre id="raw-record"></pre></details></article>
     </section>
