@@ -177,7 +177,7 @@ def test_normalizer_provider_exception_details_are_sanitized():
     from engine.normalizer import normalize_medicine
 
     with patch(
-        "engine.normalizer._get_json",
+        "engine.normalizer.search_medicine",
         side_effect=RuntimeError("PRIVATE_TOKEN https://private.example"),
     ):
         result = normalize_medicine("example medicine")
