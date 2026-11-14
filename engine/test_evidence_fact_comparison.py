@@ -153,5 +153,38 @@ class FactComparisonAdapterTests(unittest.TestCase):
         )
 
 
+    def test_actual_normalized_reciprocal_pk_records_are_comparable(self):
+        from engine.evidence_fact_normalizer import normalize_evidence_record
+
+        def normalized(source):
+            return normalize_evidence_record(
+                {
+                    "value": 1.4,
+                    "unit": "ratio",
+                    "source": source,
+                    "evidence_type": "clinical_pk_study",
+                    "evidence": {
+                        "perpetrator_drug": "Drug A",
+                        "affected_drug": "Drug B",
+                        "endpoint": "AUCinf",
+                        "analyte": "parent",
+                        "confidence_interval": [1.2, 1.6],
+                    },
+                },
+                subject="Drug A",
+            )
+
+        report = build_fact_comparison_candidates(
+            [normalized("DailyMed"), normalized("Clinical study")],
+            assess_conflict_eligibility,
+        )
+        self.assertEqual(report["candidate_pair_count"], 1)
+        self.assertEqual(report["eligible_pair_count"], 1)
+        self.assertEqual(
+            report["eligible_pairs"][0]["fact_id"],
+            "ddi_pk_exposure_ratio:drug_a:drug_b:aucinf:parent",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
