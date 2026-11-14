@@ -3,6 +3,7 @@ import urllib.parse
 import json
 import re
 
+from APIs.provider_errors import safe_exception_message
 from APIs.rxnorm import search_medicine
 
 
@@ -86,7 +87,7 @@ def normalize_medicine(medicine_name):
         return {
             "status": "error",
             "input_name": medicine_name,
-            "message": str(e)
+            "message": safe_exception_message("RxNorm", e)
         }
 
 
