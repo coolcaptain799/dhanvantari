@@ -70,3 +70,8 @@ def safe_http_status(source: str, status_code: int) -> dict:
     else:
         code, message, retryable = "http_error", f"{source} returned an HTTP error.", False
     return {"status": "error", "error": code, "message": message, "retryable": retryable}
+
+
+def safe_exception_message(source: str, exc: BaseException) -> str:
+    """Return only a safe human-readable message for public provider output."""
+    return classify_provider_exception(source, exc)["message"]
