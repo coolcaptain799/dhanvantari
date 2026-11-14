@@ -111,7 +111,7 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
         result = assess_clinical_ddi_evidence_support(identity(), dailymed, {})
         self.assertEqual(result["evidence_support"], "limited")
 
-    def test_partner_name_match_counts_as_pair_specific_but_not_direct_pk(self):
+    def test_partner_name_match_in_label_section_is_not_pair_specific_clinical_evidence(self):
         dailymed = {
             "evidence_attribution": {
                 "partners": {"perpetrator": {"evidence": [{
@@ -125,7 +125,8 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
             }
         }
         result = assess_clinical_ddi_evidence_support(identity(), dailymed, {})
-        self.assertEqual(result["evidence_support"], "moderate")
+        self.assertEqual(result["evidence_support"], "insufficient")
+        self.assertEqual(result["record_counts"]["pair_specific_records"], 0)
 
     def test_duplicate_records_do_not_become_independent_source_locators(self):
         rec1 = recommendation(set_id="SET-1")
