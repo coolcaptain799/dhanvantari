@@ -365,34 +365,40 @@ def _strength_matches(
     candidate_name,
     requested_strength
 ):
-
+    """Compare complete numeric strength expressions, never substrings."""
     if not requested_strength:
         return True
 
-    candidate = _normalize_match_text(
-        candidate_name
+    from decimal import Decimal, InvalidOperation
+
+    strength_pattern = re.compile(
+        r"(?<![a-z0-9.])"
+        r"(\\d+(?:[.,]\\d+)?)\\s*"
+        r"(mcg|µg|μg|ug|mg|g|ng|ml|mL|l|L|%)"
+        r"(?![a-z])",
+        re.IGNORECASE,
     )
+    unit_aliases = {
+        "µg": "mcg", "μg": "mcg", "ug": "mcg",
+        "mcg": "mcg", "mg": "mg", "g": "g", "ng": "ng",
+        "ml": "ml", "l": "l", "%": "%",
+    }
 
-    def normalize_strength(value):
-        # Normalize micro symbols before punctuation folding; µ is non-ASCII
-        # and would otherwise be discarded, turning "5 µg" into "5 g".
-        value = str(value).casefold().replace("µg", "mcg").replace("μg", "mcg")
-        value = _normalize_match_text(value)
-        value = re.sub(r"\\b(?:ug|mcg)\\b", "mcg", value)
-        return value
+    def extract(value):
+        result = []
+        for match in strength_pattern.finditer(str(value)):
+            amount_text = match.group(1).replace(",", ".")
+            try:
+                amount = Decimal(amount_text).normalize()
+            except InvalidOperation:
+                return None
+            unit = unit_aliases[match.group(2).casefold()]
+            result.append((amount, unit))
+        return result
 
-    requested = normalize_strength(requested_strength)
-    candidate = normalize_strength(candidate_name)
-
-    if not requested:
-        return False
-
-    # Match complete strength tokens, not substrings: 5 mg must not match
-    # 15 mg or 50 mg. Trailing dosage-form text remains permitted.
-    return re.search(
-        r"(?<![a-z0-9.])" + re.escape(requested) + r"(?![a-z0-9.])",
-        candidate,
-    ) is not None
+    requested = extract(requested_strength)
+    candidate = extract(candidate_name)
+    return bool(requested) and candidate[:len(requested)] == requested
 
 
 # ============================================================
