@@ -3,8 +3,9 @@
 Run from the project root with:
     python -m webapp.server
 
-The server is intended for local development and controlled demonstrations.
-It does not provide authentication or production deployment hardening.
+The server supports bearer-token authentication in production mode and is
+intended for controlled deployment only after the remaining security and
+operational controls have been reviewed.
 """
 
 from __future__ import annotations
