@@ -22,6 +22,8 @@ def classify_provider_exception(source: str, exc: BaseException) -> dict:
         code, message, retryable = "timeout", f"{source} request timed out.", True
     elif isinstance(exc, urllib.error.HTTPError):
         status_code = int(getattr(exc, "code", 0) or 0)
+        if status_code == 404:
+            return {"status": "not_found", "error": "not_found", "message": f"{source} returned no matching record.", "retryable": False}
         if status_code == 429:
             code, message, retryable = "rate_limited", f"{source} rate limit reached.", True
         elif status_code >= 500:
