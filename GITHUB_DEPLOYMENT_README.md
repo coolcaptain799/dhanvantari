@@ -47,3 +47,16 @@ Never place secrets in source code or commit them to GitHub. Configure them in t
 ## Scope of this package
 
 This is a GitHub-ready deployment-preparation package, not a claim of public deployment. No cloud account was accessed, no repository was pushed, and no live PostgreSQL service was provisioned from this environment. Production release still requires host selection, secret configuration, remote integration tests, HTTPS, backup/restore verification, security review, and clinical/scientific validation.
+
+
+## Production browser authentication
+
+The public application shell does not contain or request the permanent API bearer token. In production, browser users sign in through `/api/auth/login`; the server issues an eight-hour, HMAC-signed, HttpOnly, SameSite=Strict session cookie. The cookie is Secure whenever `DHANVANTARI_ENV=production`.
+
+Configure these secrets in the hosting provider (never commit them):
+
+- `DHANVANTARI_API_TOKEN`: random secret with at least 32 characters; required by the production entrypoint and retained for trusted server-to-server bearer clients.
+- `DHANVANTARI_WEB_PASSWORD`: browser sign-in password, at least 12 characters. If missing or too short, browser sign-in fails closed with HTTP 503.
+- `DHANVANTARI_SESSION_SECRET`: independent random secret, recommended at least 32 characters. If omitted, the API token is used as the session-signing key.
+
+Terminate HTTPS at the hosting provider. Do not expose production credentials in frontend configuration, query strings, logs, or repository files. Rotate the session secret to invalidate all existing browser sessions.
