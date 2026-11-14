@@ -50,3 +50,9 @@ ON medicine_profiles(profile_type, ingredient_rxnorm_id, pubchem_cid);
 
 CREATE INDEX IF NOT EXISTS idx_medicine_type_product_rxnorm
 ON medicine_profiles(profile_type, product_rxnorm_id);
+
+-- Version ledger keeps schema upgrades explicit and repeatable.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL
+);
