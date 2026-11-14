@@ -263,5 +263,74 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         aggregate.assert_called_once_with("aspirin")
 
 
+    def test_production_browser_login_sets_http_only_session_and_unlocks_api(self):
+        env = {
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "a" * 40,
+            "DHANVANTARI_WEB_PASSWORD": "correct horse battery staple",
+            "DHANVANTARI_SESSION_SECRET": "s" * 40,
+        }
+        expected = {"identity": {"generic_name": "acetaminophen"}, "evidence": {"sources": []}}
+        with patch.dict(os.environ, env, clear=False):
+            login = Request(
+                f"http://127.0.0.1:{self.port}/api/auth/login",
+                data=json.dumps({"password": env["DHANVANTARI_WEB_PASSWORD"]}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(login, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                cookie = response.headers.get("Set-Cookie")
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("SameSite=Strict", cookie)
+                self.assertNotIn("Secure", cookie)
+            with patch("webapp.server.aggregate_medicine_dict", return_value=expected):
+                request = Request(
+                    f"http://127.0.0.1:{self.port}/api/medicine?q=acetaminophen",
+                    headers={"Cookie": cookie.split(";", 1)[0]},
+                )
+                with urlopen(request, timeout=3) as response:
+                    payload = json.loads(response.read().decode())
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(payload["status"], "success")
+
+    def test_production_browser_login_rejects_wrong_password(self):
+        env = {
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "a" * 40,
+            "DHANVANTARI_WEB_PASSWORD": "correct horse battery staple",
+            "DHANVANTARI_SESSION_SECRET": "s" * 40,
+        }
+        with patch.dict(os.environ, env, clear=False):
+            request = Request(
+                f"http://127.0.0.1:{self.port}/api/auth/login",
+                data=json.dumps({"password": "incorrect"}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(request, timeout=3)
+            self.assertEqual(raised.exception.code, 401)
+
+    def test_production_api_rejects_missing_browser_session(self):
+        with patch.dict(os.environ, {
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "a" * 40,
+        }, clear=False):
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(f"http://127.0.0.1:{self.port}/api/medicine?q=acetaminophen", timeout=3)
+            self.assertEqual(raised.exception.code, 401)
+
+    def test_signed_browser_session_rejects_tampering_and_expiry(self):
+        from webapp.server import _make_session_token, _valid_session_token
+        from datetime import datetime, timedelta, timezone
+        with patch.dict(os.environ, {"DHANVANTARI_SESSION_SECRET": "z" * 40}, clear=False):
+            now = datetime.now(timezone.utc)
+            token = _make_session_token(now)
+            self.assertTrue(_valid_session_token(token, now))
+            self.assertFalse(_valid_session_token(token + "x", now))
+            self.assertFalse(_valid_session_token(token, now + timedelta(hours=9)))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
