@@ -321,6 +321,43 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
                 urlopen(f"http://127.0.0.1:{self.port}/api/medicine?q=acetaminophen", timeout=3)
             self.assertEqual(raised.exception.code, 401)
 
+
+    def test_browser_login_rate_limits_repeated_incorrect_passwords(self):
+        from webapp.server import _LOGIN_ATTEMPTS, _LOGIN_ATTEMPTS_LOCK
+        env = {
+            "DHANVANTARI_WEB_PASSWORD": "correct horse battery staple",
+            "DHANVANTARI_SESSION_SECRET": "s" * 40,
+        }
+        with _LOGIN_ATTEMPTS_LOCK:
+            _LOGIN_ATTEMPTS.clear()
+        try:
+            with patch.dict(os.environ, env, clear=False):
+                for attempt in range(4):
+                    request = Request(
+                        f"http://127.0.0.1:{self.port}/api/auth/login",
+                        data=json.dumps({"password": "incorrect"}).encode(),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with self.assertRaises(HTTPError) as raised:
+                        urlopen(request, timeout=3)
+                    self.assertEqual(raised.exception.code, 401, f"attempt {attempt + 1}")
+                request = Request(
+                    f"http://127.0.0.1:{self.port}/api/auth/login",
+                    data=json.dumps({"password": "incorrect"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(request, timeout=3)
+                self.assertEqual(raised.exception.code, 429)
+                self.assertGreater(int(raised.exception.headers["Retry-After"]), 0)
+                payload = json.loads(raised.exception.read().decode())
+                self.assertIn("Too many sign-in attempts", payload["message"])
+        finally:
+            with _LOGIN_ATTEMPTS_LOCK:
+                _LOGIN_ATTEMPTS.clear()
+
     def test_signed_browser_session_rejects_tampering_and_expiry(self):
         from webapp.server import _make_session_token, _valid_session_token
         from datetime import datetime, timedelta, timezone
