@@ -380,7 +380,7 @@ def _strength_matches(
     strength_pattern = re.compile(
         r"(?<![a-z0-9.])"
         r"(\d+(?:[.,]\d+)?)\s*"
-        r"(\[?mcg|µg|μg|ug|mg|g|ng|ml|l|%|iu|units?|u|unt|meq|mmol\]?)"
+        r"(\[?(?:mcg|µg|μg|ug|mg|g|ng|ml|l|%|iu|units?|u|unt|meq|mmol)\]?)"
         r"(?![a-z])",
         re.IGNORECASE,
     )
