@@ -365,7 +365,13 @@ def _strength_matches(
     candidate_name,
     requested_strength
 ):
-    """Compare complete numeric strength expressions, never substrings."""
+    """Compare complete strength expressions using normalized units.
+
+    Matching is exact across numeric components and units. Supports mass,
+    volume, IU, unit, mEq and mmol expressions. RxNorm may write an implicit
+    concentration denominator as /1 ML while a query writes /mL; those forms
+    are equivalent. No mass/volume conversions are inferred.
+    """
     if not requested_strength:
         return True
 
@@ -374,32 +380,62 @@ def _strength_matches(
     strength_pattern = re.compile(
         r"(?<![a-z0-9.])"
         r"(\d+(?:[.,]\d+)?)\s*"
-        r"(mcg|µg|μg|ug|mg|g|ng|ml|mL|l|L|%)"
+        r"(\[?(?:mcg|µg|μg|ug|mg|g|ng|ml|l|%|iu|units?|u|unt|meq|mmol)\]?)"
         r"(?![a-z])",
+        re.IGNORECASE,
+    )
+    implicit_denominator_pattern = re.compile(
+        r"\s*/\s*(mcg|µg|μg|ug|mg|g|ng|ml|l|iu|units?|u|unt|meq|mmol)\b",
         re.IGNORECASE,
     )
     unit_aliases = {
         "µg": "mcg", "μg": "mcg", "ug": "mcg",
         "mcg": "mcg", "mg": "mg", "g": "g", "ng": "ng",
         "ml": "ml", "l": "l", "%": "%",
+        "iu": "iu", "[iu]": "iu",
+        "unit": "unit", "units": "unit", "u": "unit", "unt": "unit",
+        "meq": "meq", "mmol": "mmol",
     }
 
     def extract(value):
+        text = str(value)
         result = []
-        for match in strength_pattern.finditer(str(value)):
+        matches = list(strength_pattern.finditer(text))
+
+        for index, match in enumerate(matches):
             amount_text = match.group(1).replace(",", ".")
             try:
                 amount = Decimal(amount_text).normalize()
             except InvalidOperation:
                 return None
-            unit = unit_aliases[match.group(2).casefold()]
+
+            unit = unit_aliases.get(match.group(2).casefold().strip("[]"))
+            if unit is None:
+                return None
             result.append((amount, unit))
+
+            # Normalize an implicit denominator: 100 units/mL == 100 UNT/1 mL.
+            suffix_end = (
+                matches[index + 1].start()
+                if index + 1 < len(matches)
+                else len(text)
+            )
+            denominator = implicit_denominator_pattern.match(
+                text[match.end():suffix_end]
+            )
+            if denominator:
+                denominator_unit = unit_aliases.get(
+                    denominator.group(1).casefold()
+                )
+                if denominator_unit is None:
+                    return None
+                result.append((Decimal("1"), denominator_unit))
+
         return result
 
     requested = extract(requested_strength)
     candidate = extract(candidate_name)
     return bool(requested) and candidate == requested
-
 
 # ============================================================
 # DOSAGE FORM MATCHING
@@ -607,51 +643,95 @@ def _filter_product_candidates(
 def _resolve_product_ingredients(
     product_rxnorm_id
 ):
+    """Resolve every active ingredient for a selected RxNorm product.
 
+    A product is not considered component-resolved unless every returned
+    concept has a stable RxCUI, a name, and an ingredient term type. Partial
+    or malformed source data must not be promoted as a complete combination.
+    """
     result = get_related_rxnorm_concepts(
         product_rxnorm_id,
         "IN"
     )
 
-    if result.get(
-        "status"
-    ) != "success":
-
+    if not isinstance(result, dict) or result.get("status") != "success":
         return {
-            "status": result.get(
-                "status",
-                "error"
+            "status": (
+                result.get("status", "error")
+                if isinstance(result, dict) else "error"
             ),
             "ingredients": [],
-            "message": result.get(
-                "message"
-            )
+            "message": (
+                result.get("message")
+                if isinstance(result, dict) else
+                "RxNorm returned an invalid ingredient response."
+            ),
+        }
+
+    related = result.get("related_concepts")
+    if not isinstance(related, list) or not related:
+        return {
+            "status": "incomplete",
+            "ingredients": [],
+            "message": "RxNorm did not return a complete ingredient list.",
         }
 
     ingredients = []
+    seen = {}
+    for concept in related:
+        if not isinstance(concept, dict):
+            return {
+                "status": "incomplete",
+                "ingredients": [],
+                "message": "RxNorm returned a malformed ingredient concept.",
+            }
 
-    for concept in result.get(
-        "related_concepts",
-        []
-    ):
+        rxnorm_id = concept.get("rxnorm_id")
+        name = concept.get("name")
+        tty = (concept.get("tty") or "").upper()
 
-        ingredients.append({
-            "rxnorm_id": concept.get(
-                "rxnorm_id"
-            ),
-            "name": concept.get(
-                "name"
-            ),
-            "tty": concept.get(
-                "tty"
-            )
-        })
+        if (
+            not isinstance(rxnorm_id, (str, int))
+            or not str(rxnorm_id).strip()
+            or not isinstance(name, str)
+            or not name.strip()
+            or tty not in {"IN", "PIN"}
+        ):
+            return {
+                "status": "incomplete",
+                "ingredients": [],
+                "message": "An RxNorm ingredient is missing a valid identifier, name, or ingredient term type.",
+            }
+
+        normalized_id = str(rxnorm_id).strip()
+        item = {
+            "rxnorm_id": normalized_id,
+            "name": name.strip(),
+            "tty": tty,
+        }
+
+        previous = seen.get(normalized_id)
+        if previous and previous != item:
+            return {
+                "status": "ambiguous",
+                "ingredients": [],
+                "message": "RxNorm returned conflicting records for one ingredient identifier.",
+            }
+        if not previous:
+            seen[normalized_id] = item
+            ingredients.append(item)
+
+    if not ingredients:
+        return {
+            "status": "incomplete",
+            "ingredients": [],
+            "message": "No valid active ingredients could be verified.",
+        }
 
     return {
         "status": "success",
-        "ingredients": ingredients
+        "ingredients": ingredients,
     }
-
 
 # ============================================================
 # INGREDIENT RESOLUTION
@@ -1137,54 +1217,93 @@ def build_cross_source_identity(
             }
 
         # Product / brand
-        elif (
-            resolution.get(
-                "product_resolution"
-            )
-        ):
+        elif resolution.get("product_resolution"):
+            product_result = resolution["product_resolution"]
+            identity_record["product_resolution"] = product_result
 
-            product_result = resolution[
-                "product_resolution"
-            ]
+            selected_product = product_result.get("selected_product") or {}
+            ingredients = product_result.get("ingredients") or []
 
-            identity_record[
-                "product_resolution"
-            ] = product_result
-
-            selected_product = (
-                product_result.get(
-                    "selected_product"
-                )
-            )
-
-            if selected_product:
-
-                identity_record[
-                    "identifiers"
-                ]["rxnorm"] = (
-                    selected_product.get(
-                        "rxnorm_id"
-                    )
-                )
-
-                identity_record[
-                    "canonical"
-                ] = {
-                    "name": selected_product.get(
-                        "name"
-                    ),
-                    "source": "RxNorm"
-                }
-
+            # Retain the product/brand as product provenance, never as the
+            # canonical medicine identity when a generic component is known.
+            product_name = selected_product.get("name")
+            if product_name:
                 add_name(
                     identity_record,
-                    selected_product.get(
-                        "name"
-                    ),
+                    product_name,
                     "RxNorm",
-                    "product"
+                    "product",
                 )
 
+            valid_ingredients = [
+                item for item in ingredients
+                if isinstance(item, dict)
+                and item.get("rxnorm_id")
+                and isinstance(item.get("name"), str)
+                and item.get("name").strip()
+            ]
+
+            if (
+                product_result.get("status") == "success"
+                and product_result.get("ingredient_resolution_status") == "success"
+                and len(valid_ingredients) == 1
+            ):
+                ingredient = valid_ingredients[0]
+                identity_record["identifiers"]["rxnorm"] = ingredient["rxnorm_id"]
+                identity_record["canonical"] = {
+                    "name": ingredient["name"].strip(),
+                    "source": "RxNorm",
+                }
+                add_name(
+                    identity_record,
+                    ingredient["name"],
+                    "RxNorm",
+                    "canonical",
+                )
+                identity_record["sources"]["rxnorm"] = {
+                    "status": "success",
+                    "rxnorm_id": ingredient["rxnorm_id"],
+                    "resolution_scope": "single_ingredient_product",
+                }
+
+            elif (
+                product_result.get("status") == "success"
+                and product_result.get("ingredient_resolution_status") == "success"
+                and len(valid_ingredients) > 1
+            ):
+                # A combination has a generic component set, not one
+                # molecular RxCUI. Keep each component explicit and avoid
+                # promoting the product RxCUI as an ingredient identifier.
+                component_names = []
+                for ingredient in valid_ingredients:
+                    ingredient_name = ingredient["name"].strip()
+                    if ingredient_name not in component_names:
+                        component_names.append(ingredient_name)
+                    add_name(
+                        identity_record,
+                        ingredient_name,
+                        "RxNorm",
+                        "component_ingredient",
+                    )
+
+                identity_record["canonical"] = {
+                    "name": " + ".join(component_names),
+                    "source": "RxNorm component ingredients",
+                }
+                identity_record["sources"]["rxnorm"] = {
+                    "status": "success",
+                    "resolution_scope": "combination_product",
+                    "ingredient_count": len(valid_ingredients),
+                }
+            else:
+                # Preserve unresolved product evidence without assigning a
+                # brand label or product RxCUI as a canonical molecule.
+                identity_record["sources"]["rxnorm"] = {
+                    "status": product_result.get(
+                        "ingredient_resolution_status", "incomplete"
+                    ),
+                    "resolution_scope": "unresolved_product_ingredients",
+                }
     except Exception as e:
 
         identity_record[

@@ -44,3 +44,37 @@ def test_product_candidate_filter_does_not_accept_wrong_strength():
     ]
     selected = _filter_product_candidates(concepts, requested_strength="5 mg")
     assert [item["rxnorm_id"] for item in selected] == ["1"]
+
+
+
+def test_strength_matching_supports_international_units():
+    assert _strength_matches("Example 60000 IU Oral Capsule", "60000 IU")
+    assert _strength_matches("Example 60000 [IU] Oral Capsule", "60000 IU")
+    assert not _strength_matches("Example 6000 IU Oral Capsule", "60000 IU")
+    assert not _strength_matches("Example 60000 units Oral Capsule", "60000 IU")
+
+
+def test_strength_matching_supports_units_per_ml_and_implicit_denominator():
+    assert _strength_matches("Example 100 UNT/1 ML Injection", "100 units/mL")
+    assert _strength_matches("Example 100 units/mL Injection", "100 U/mL")
+    assert not _strength_matches("Example 40 UNT/1 ML Injection", "100 units/mL")
+    assert not _strength_matches("Example 100 IU/1 ML Injection", "100 units/mL")
+
+
+def test_strength_matching_supports_electrolyte_and_molar_units():
+    assert _strength_matches("Example 20 mEq/15 mL Oral Solution", "20 mEq/15 mL")
+    assert _strength_matches("Example 0.5 mmol/mL Oral Solution", "0.5 mmol/mL")
+    assert not _strength_matches("Example 20 mEq/10 mL Oral Solution", "20 mEq/15 mL")
+    assert not _strength_matches("Example 0.5 mEq/mL Oral Solution", "0.5 mmol/mL")
+
+
+def test_product_filter_uses_extended_strength_units():
+    concepts = [
+        {"rxnorm_id": "1", "name": "Insulin 100 UNT/1 ML Injection", "tty": "SCD"},
+        {"rxnorm_id": "2", "name": "Insulin 40 UNT/1 ML Injection", "tty": "SCD"},
+    ]
+    selected = _filter_product_candidates(
+        concepts,
+        requested_strength="100 units/mL",
+    )
+    assert [item["rxnorm_id"] for item in selected] == ["1"]
