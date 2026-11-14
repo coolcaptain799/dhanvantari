@@ -13,6 +13,8 @@ Purpose:
 
 import re
 
+from APIs.provider_errors import safe_exception_message
+
 from engine.normalizer import (
     build_identity_record,
     parse_medicine_input,
@@ -1310,7 +1312,7 @@ def build_cross_source_identity(
             "search_resolution"
         ] = {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("Identity resolver", e)
         }
 
     # ========================================================
