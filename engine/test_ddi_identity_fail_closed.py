@@ -50,3 +50,42 @@ def test_drug_class_and_exposure_terms_are_not_molecular_identities():
         assert result["ddi_identity_eligible"] is False
         rxnorm.assert_not_called()
         pubchem.assert_not_called()
+
+
+
+def test_combination_component_with_resolved_but_ineligible_identity_is_not_counted():
+    with patch(
+        "engine.ddi_combination_resolver.resolve_ddi_identity",
+        return_value={
+            "status": "resolved",
+            "ddi_identity_eligible": False,
+            "message": "Structural identity conflict",
+        },
+    ):
+        result = resolve_ddi_combination(
+            "drug alpha / drug beta",
+            ["drug alpha", "drug beta"],
+        )
+
+    assert result["status"] == "unresolved"
+    assert result["resolved_components"] == 0
+    assert result["total_components"] == 2
+
+
+def test_combination_component_resolver_exception_fails_closed():
+    with patch(
+        "engine.ddi_combination_resolver.resolve_ddi_identity",
+        side_effect=RuntimeError("private provider detail"),
+    ):
+        result = resolve_ddi_combination(
+            "drug alpha / drug beta",
+            ["drug alpha", "drug beta"],
+        )
+
+    assert result["status"] == "unresolved"
+    assert result["resolved_components"] == 0
+    assert all(
+        item["identity"]["ddi_identity_eligible"] is False
+        for item in result["components"]
+    )
+    assert "private provider detail" not in str(result)
