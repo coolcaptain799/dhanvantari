@@ -60,7 +60,7 @@ def _valid_session_token(token: str, now=None) -> bool:
         return False
     try:
         decoded = base64.urlsafe_b64decode((token + "=" * (-len(token) % 4)).encode("ascii"))
-        payload, signature = decoded.rsplit(b".", 1)
+        payload, signature = decoded.split(b".", 1)
         expires = int(payload.decode("ascii"))
         current = int((now if now is not None else _utc_now()).timestamp())
         expected = hmac.new(_session_secret(), payload, "sha256").digest()
@@ -510,7 +510,7 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
                 self._send_json(401, {"status": "unauthorized", "message": "Incorrect sign-in password."})
                 return
             token = _make_session_token()
-            secure = "; Secure" if os.environ.get("DHANVANTARI_TLS_TERMINATED", "0").lower() in {"1", "true", "yes"} else ""
+            secure = "; Secure" if (os.environ.get("DHANVANTARI_ENV", "").strip().lower() == "production" or os.environ.get("DHANVANTARI_TLS_TERMINATED", "0").lower() in {"1", "true", "yes"}) else ""
             body = b'{"status":"success","authenticated":true}'
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
