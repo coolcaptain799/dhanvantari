@@ -403,10 +403,60 @@
         button.textContent = 'Check pair';
       }
     });
+
+    const combinationForm = $("ddi-combination-form");
+    if (combinationForm) {
+      combinationForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const perpetrator = $("ddi-perpetrator-product").value.trim();
+        const affected = $("ddi-affected-product").value.trim();
+        if (!perpetrator || !affected) return;
+        const button = $("ddi-combination-button");
+        const target = $("ddi-combination-result");
+        button.disabled = true;
+        button.textContent = "Analyzing...";
+        target.replaceChildren();
+        try {
+          const response = await fetch("/api/ddi/combination-check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ perpetrator_product: perpetrator, affected_product: affected })
+          });
+          const payload = await response.json();
+          if (!response.ok && response.status !== 422) throw new Error(payload.message || "Combination assessment failed.");
+          appendTextElement(target, "strong", "Assessment: " + (payload.status || "unknown"), "");
+          appendTextElement(target, "p", "Ingredient pairs: " + Number(payload.pair_count || 0) + " · Evaluated: " + Number(payload.evaluated_pair_count || 0) + " · Complete: " + (payload.analysis_complete === true ? "Yes" : "No"), "muted small");
+          if (Array.isArray(payload.unresolved_components) && payload.unresolved_components.length) {
+            appendTextElement(target, "p", "Unresolved ingredients: " + payload.unresolved_components.map((item) => item.name || "Unknown").join(", "), "muted small");
+          }
+          if (Array.isArray(payload.pairs)) {
+            for (const pair of payload.pairs) {
+              const item = document.createElement("section");
+              item.className = "panel";
+              appendTextElement(item, "strong", (pair.perpetrator_ingredient || "Unknown") + " × " + (pair.affected_ingredient || "Unknown"), "");
+              appendTextElement(item, "p", "Result: " + (pair.status || "not assessed") + " · Evidence records: " + Number(pair.evidence_count || 0), "muted small");
+              target.append(item);
+            }
+          }
+          appendTextElement(target, "p", payload.interpretation_limit || "No safety conclusion can be inferred from missing evidence.", "muted small");
+          const details = document.createElement("details");
+          const summaryNode = document.createElement("summary");
+          summaryNode.textContent = "View complete ingredient-pair evidence and provenance";
+          const pre = document.createElement("pre");
+          pre.textContent = JSON.stringify(payload, null, 2);
+          details.append(summaryNode, pre);
+          target.append(details);
+        } catch (error) {
+          appendTextElement(target, "p", error.message || "Unable to analyze this combination.", "");
+        } finally {
+          button.disabled = false;
+          button.textContent = "Analyze ingredients";
+        }
+      });
+    }
   }
 
-  function renderUnifiedProfileSummary(summary) {
-    const target = $('unified-profile-summary');
+  function renderUnifiedProfileSummary(summary) {    const target = $('unified-profile-summary');
     if (!target) return;
     target.replaceChildren();
     const domains = summary && summary.domains && typeof summary.domains === 'object'
