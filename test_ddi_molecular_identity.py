@@ -131,7 +131,7 @@ class TestDDIIdentityResolution(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         normalize.assert_not_called()
 
-@patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.get_pubchem_record")
     @patch("engine.ddi_identity.normalize_medicine")
     def test_combination_term_requires_component_resolution_before_ddi_lookup(
         self, normalize, pubchem
