@@ -13,6 +13,13 @@
     <span class="top-note">Medication Understanding &amp; Safety Tutor</span>
   </header>
   <main class="shell">
+    <section id="login-panel" class="panel login-panel" hidden>
+      <p class="eyebrow">SECURE ACCESS</p><h2>Sign in to Dhanvantari</h2>
+      <p class="muted">Your session is protected by an HttpOnly cookie. Your password is never stored in browser JavaScript.</p>
+      <form id="login-form" class="search-form"><label class="sr-only" for="login-password">Access password</label><input id="login-password" type="password" autocomplete="current-password" placeholder="Access password" required><button type="submit" id="login-button">Sign in</button></form>
+      <p id="login-message" class="muted" role="status" aria-live="polite"></p>
+    </section>
+    <div id="application-content">
     <section class="hero">
       <p class="eyebrow">EVIDENCE-LED MEDICINE EXPLORER</p>
       <h1>Understand the medicine.<br><span>Understand the evidence.</span></h1>
@@ -58,6 +65,7 @@
       <article class="panel"><h3>Evidence and provenance</h3><p class="muted small">Open the record to inspect the structured evidence returned by the engine. A missing result is not evidence that a medicine has no effect or risk.</p><details><summary>View complete structured medicine record</summary><pre id="raw-record"></pre></details></article>
     </section>
     <footer><p>Educational and research support only. This interface does not replace a qualified healthcare professional, approved prescribing information, or patient-specific clinical judgment.</p><p class="footer-mark">DHANVANTARI · LOCAL DEVELOPMENT BUILD</p></footer>
+    </div>
   </main>
   <script src="https://3Dmol.org/build/3Dmol-min.js" defer></script>
   <script src="/assets/app.js" defer></script>
