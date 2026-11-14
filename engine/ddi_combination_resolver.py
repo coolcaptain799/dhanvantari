@@ -57,10 +57,23 @@ def resolve_ddi_combination(
     resolved_components = []
 
     for component in components:
+        try:
+            identity = resolve_ddi_identity(component)
+        except Exception:
+            # A failed component lookup must remain unresolved and must never
+            # be promoted into a resolved combination identity.
+            identity = {
+                "status": "unresolved",
+                "ddi_identity_eligible": False,
+                "message": "Component identity lookup failed; provider diagnostics were withheld.",
+            }
 
-        identity = resolve_ddi_identity(
-            component
-        )
+        if not isinstance(identity, dict):
+            identity = {
+                "status": "unresolved",
+                "ddi_identity_eligible": False,
+                "message": "Component identity lookup returned an invalid response.",
+            }
 
         resolved_components.append({
             "input_name": component,
@@ -70,25 +83,19 @@ def resolve_ddi_combination(
     resolved_count = sum(
         1
         for component in resolved_components
-        if component["identity"].get(
-            "status"
-        ) == "resolved"
+        if (
+            component["identity"].get("status") == "resolved"
+            and component["identity"].get("ddi_identity_eligible") is True
+        )
     )
 
-    total_count = len(
-        resolved_components
-    )
+    total_count = len(resolved_components)
 
     if resolved_count == total_count:
-
         status = "resolved"
-
     elif resolved_count > 0:
-
         status = "partially_resolved"
-
     else:
-
         status = "unresolved"
 
     return {
