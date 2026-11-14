@@ -62,6 +62,77 @@ class TestDDIIdentityResolution(unittest.TestCase):
     @patch("engine.ddi_identity._retrieve_chembl_molecule")
     @patch("engine.ddi_identity.get_pubchem_record")
     @patch("engine.ddi_identity.normalize_medicine")
+    def test_rxnorm_resolution_with_structural_match(self, normalize, pubchem, chembl):
+        normalize.return_value = {"status": "success", "rxnorm_id": "123", "normalized_name": "test medicine"}
+        pubchem.return_value = self.pubchem()
+        chembl.return_value = {"status": "success", "chembl_id": "CHEMBL1", "standard_inchi_key": CHEMBL_KEY}
+
+        result = resolve_ddi_identity("test medicine")
+
+        self.assertEqual(result["status"], "resolved")
+        self.assertEqual(result["resolved_by"], "RxNorm")
+        self.assertEqual(result["molecular_identity"]["status"], "matched")
+        self.assertTrue(result["ddi_identity_eligible"])
+        pubchem.assert_called_once_with("test medicine", expected_rxnorm_id="123")
+
+    @patch("engine.ddi_identity._retrieve_chembl_molecule")
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_structural_mismatch_blocks_ddi_identity(self, normalize, pubchem, chembl):
+        normalize.return_value = {"status": "success", "rxnorm_id": "123"}
+        pubchem.return_value = self.pubchem()
+        chembl.return_value = {"status": "success", "chembl_id": "CHEMBL2", "standard_inchi_key": OTHER_KEY}
+
+        result = resolve_ddi_identity("test medicine")
+
+        self.assertEqual(result["status"], "identity_conflict")
+        self.assertFalse(result["ddi_identity_eligible"])
+
+    @patch("engine.ddi_identity._retrieve_chembl_molecule")
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_inconclusive_structure_preserves_rxnorm_resolution(self, normalize, pubchem, chembl):
+        normalize.return_value = {"status": "success", "rxnorm_id": "123"}
+        pubchem.return_value = self.pubchem()
+        chembl.return_value = {"status": "not_found"}
+
+        result = resolve_ddi_identity("test medicine")
+
+        self.assertEqual(result["status"], "resolved")
+        self.assertEqual(result["molecular_identity"]["status"], "inconclusive")
+
+    @patch("engine.ddi_identity._retrieve_chembl_molecule")
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_pubchem_fallback_requires_validated_identity(self, normalize, pubchem, chembl):
+        normalize.return_value = {"status": "not_found"}
+        pubchem.return_value = self.pubchem()
+        chembl.return_value = {"status": "success", "chembl_id": "CHEMBL1", "standard_inchi_key": CHEMBL_KEY}
+
+        result = resolve_ddi_identity("test medicine")
+
+        self.assertEqual(result["status"], "resolved")
+        self.assertEqual(result["resolved_by"], "PubChem")
+
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_unverified_pubchem_does_not_resolve(self, normalize, pubchem):
+        normalize.return_value = {"status": "not_found"}
+        pubchem.return_value = self.pubchem(status="unverified")
+
+        result = resolve_ddi_identity("test medicine")
+
+        self.assertEqual(result["status"], "unresolved")
+        self.assertFalse(result["ddi_identity_eligible"])
+
+    @patch("engine.ddi_identity.normalize_medicine")
+    def test_empty_name_returns_error_without_lookup(self, normalize):
+        result = resolve_ddi_identity("  ")
+        self.assertEqual(result["status"], "error")
+        normalize.assert_not_called()
+
+    @patch("engine.ddi_identity.get_pubchem_record")
+    @patch("engine.ddi_identity.normalize_medicine")
     def test_combination_term_requires_component_resolution_before_ddi_lookup(
         self, normalize, pubchem
     ):
