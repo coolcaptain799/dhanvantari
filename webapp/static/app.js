@@ -6,6 +6,51 @@
   const results = document.getElementById('results');
   const $ = (id) => document.getElementById(id);
 
+  async function initializeBrowserSession() {
+    const loginPanel = $("login-panel");
+    const application = $("application-content");
+    const loginForm = $("login-form");
+    if (!loginPanel || !application || !loginForm) return;
+    try {
+      const response = await fetch("/api/auth/session", { headers: { Accept: "application/json" }, cache: "no-store" });
+      const session = await response.json();
+      const authenticated = response.ok && session.authenticated === true;
+      loginPanel.hidden = authenticated;
+      application.hidden = !authenticated;
+    } catch (_error) {
+      loginPanel.hidden = false;
+      application.hidden = true;
+    }
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = $("login-password").value;
+      const button = $("login-button");
+      const message = $("login-message");
+      button.disabled = true;
+      message.textContent = "Signing in…";
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ password })
+        });
+        const payload = await response.json();
+        if (!response.ok || payload.authenticated !== true) throw new Error(payload.message || "Sign-in failed.");
+        $("login-password").value = "";
+        loginPanel.hidden = true;
+        application.hidden = false;
+        message.textContent = "";
+      } catch (error) {
+        message.textContent = error.message || "Unable to sign in.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  initializeBrowserSession();
+
   function setNotice(message, isError = true) {
     notice.textContent = message;
     notice.hidden = !message;
