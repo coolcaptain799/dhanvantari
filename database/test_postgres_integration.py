@@ -42,21 +42,23 @@ def test_postgresql_migration_and_profile_round_trip(monkeypatch, postgres_url):
         canonical_name="Dhanvantari CI fixture",
         ingredient_rxnorm_id="CI-RX-" + profile_id,
         profile_id=profile_id,
+        db_path=postgres_url,
     )
     assert saved_id == profile_id
 
-    retrieved = get_profile(profile_id)
+    retrieved = get_profile(profile_id, db_path=postgres_url)
     assert retrieved["profile"] == profile
     assert isinstance(retrieved["profile"], dict)
 
     matched = get_profile_by_identity(
         profile_type="active_ingredient",
         ingredient_rxnorm_id="CI-RX-" + profile_id,
+        db_path=postgres_url,
     )
     assert matched is not None
     assert matched["profile_id"] == profile_id
 
-    with connect_database() as connection:
+    with connect_database(postgres_url) as connection:
         versions = connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall()
