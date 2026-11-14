@@ -90,12 +90,16 @@ def _clear_login_failures(client_key: str):
 
 def _session_secret() -> bytes:
     secret = os.environ.get("DHANVANTARI_SESSION_SECRET") or os.environ.get("DHANVANTARI_API_TOKEN", "")
-    return secret.encode("utf-8")
+    encoded = secret.encode("utf-8")
+    return encoded if len(encoded) >= 32 else b""
 
 def _make_session_token(now=None) -> str:
+    secret = _session_secret()
+    if not secret:
+        raise RuntimeError("Browser session signing requires a secret of at least 32 bytes.")
     expires = int((now if now is not None else _utc_now()).timestamp()) + SESSION_TTL_SECONDS
     payload = str(expires).encode("ascii")
-    signature = hmac.new(_session_secret(), payload, "sha256").digest()
+    signature = hmac.new(secret, payload, "sha256").digest()
     return base64.urlsafe_b64encode(payload + b"." + signature).decode("ascii").rstrip("=")
 
 def _valid_session_token(token: str, now=None) -> bool:
