@@ -88,6 +88,17 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("Medication Understanding", body)
         self.assertIn("/assets/app.js", body)
 
+    def test_combination_ddi_controls_are_present_and_wired(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        html = (Path(STATIC_DIR) / "index.html").read_text(encoding="utf-8")
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        self.assertIn("ddi-combination-form", html)
+        self.assertIn("ddi-perpetrator-product", html)
+        self.assertIn("ddi-affected-product", html)
+        self.assertIn("/api/ddi/combination-check", javascript)
+        self.assertIn("ddi-combination-button", javascript)
+
     def test_health_endpoint(self):
         status, payload = self.get_json("/api/health")
         self.assertEqual(status, 200)
