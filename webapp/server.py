@@ -10,6 +10,7 @@ operational controls have been reviewed.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 from dataclasses import fields, is_dataclass
@@ -20,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from http.cookies import SimpleCookie
 
 from database.profile_repository import (
     get_profiles_by_identity,
@@ -37,6 +39,43 @@ MAX_QUERY_LENGTH = 160
 DEFAULT_PROFILE_CACHE_TTL_HOURS = 24
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 15
 
+
+
+
+SESSION_COOKIE_NAME = "dhanvantari_session"
+SESSION_TTL_SECONDS = 8 * 60 * 60
+
+def _session_secret() -> bytes:
+    secret = os.environ.get("DHANVANTARI_SESSION_SECRET") or os.environ.get("DHANVANTARI_API_TOKEN", "")
+    return secret.encode("utf-8")
+
+def _make_session_token(now=None) -> str:
+    expires = int((now if now is not None else _utc_now()).timestamp()) + SESSION_TTL_SECONDS
+    payload = str(expires).encode("ascii")
+    signature = hmac.new(_session_secret(), payload, "sha256").digest()
+    return base64.urlsafe_b64encode(payload + b"." + signature).decode("ascii").rstrip("=")
+
+def _valid_session_token(token: str, now=None) -> bool:
+    if not token or len(token) > 256 or not _session_secret():
+        return False
+    try:
+        decoded = base64.urlsafe_b64decode((token + "=" * (-len(token) % 4)).encode("ascii"))
+        payload, signature = decoded.rsplit(b".", 1)
+        expires = int(payload.decode("ascii"))
+        current = int((now if now is not None else _utc_now()).timestamp())
+        expected = hmac.new(_session_secret(), payload, "sha256").digest()
+        return expires > current and hmac.compare_digest(signature, expected)
+    except (ValueError, UnicodeError, TypeError):
+        return False
+
+def _cookie_value(header: str, name: str):
+    cookie = SimpleCookie()
+    try:
+        cookie.load(header or "")
+        morsel = cookie.get(name)
+        return morsel.value if morsel else None
+    except Exception:
+        return None
 
 
 def _to_json_compatible(value, path="$"):
@@ -335,13 +374,13 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             return True
         expected = os.environ.get("DHANVANTARI_API_TOKEN", "")
         supplied = self.headers.get("Authorization", "")
-        if not expected or not supplied.startswith("Bearer "):
-            self._send_json(401, {"status": "unauthorized", "message": "A valid bearer token is required."})
-            return False
-        if not hmac.compare_digest(supplied[7:].strip(), expected):
-            self._send_json(401, {"status": "unauthorized", "message": "A valid bearer token is required."})
-            return False
-        return True
+        if expected and supplied.startswith("Bearer ") and hmac.compare_digest(supplied[7:].strip(), expected):
+            return True
+        session = _cookie_value(self.headers.get("Cookie", ""), SESSION_COOKIE_NAME)
+        if _valid_session_token(session):
+            return True
+        self._send_json(401, {"status": "unauthorized", "message": "Sign in to access this API."})
+        return False
 
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler contract
         parsed = urlparse(self.path)
@@ -360,6 +399,11 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/assets/app.js":
             self._send_bytes(200, (STATIC_DIR / "app.js").read_bytes(), "text/javascript; charset=utf-8")
+            return
+
+        if parsed.path == "/api/auth/session":
+            session = _cookie_value(self.headers.get("Cookie", ""), SESSION_COOKIE_NAME)
+            self._send_json(200, {"status": "success", "authenticated": _valid_session_token(session)})
             return
 
         if parsed.path.startswith("/api/") and parsed.path != "/api/health" and not self._api_authorized():
@@ -447,6 +491,46 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler contract
         parsed = urlparse(self.path)
+        if parsed.path == "/api/auth/login":
+            expected = os.environ.get("DHANVANTARI_WEB_PASSWORD", "")
+            if len(expected) < 12:
+                self._send_json(503, {"status": "error", "message": "Browser sign-in is not configured by the deployment administrator."})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 4096:
+                    raise ValueError("invalid body length")
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+                self._send_json(400, {"status": "error", "message": "A valid JSON sign-in request is required."})
+                return
+            supplied = payload.get("password", "") if isinstance(payload, dict) else ""
+            if not isinstance(supplied, str) or not hmac.compare_digest(supplied, expected):
+                self._send_json(401, {"status": "unauthorized", "message": "Incorrect sign-in password."})
+                return
+            token = _make_session_token()
+            secure = "; Secure" if os.environ.get("DHANVANTARI_TLS_TERMINATED", "0").lower() in {"1", "true", "yes"} else ""
+            body = b'{"status":"success","authenticated":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Set-Cookie", f"{SESSION_COOKIE_NAME}={token}; Path=/; Max-Age={SESSION_TTL_SECONDS}; HttpOnly; SameSite=Strict{secure}")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if parsed.path == "/api/auth/logout":
+            body = b'{"status":"success","authenticated":false}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Set-Cookie", f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if parsed.path.startswith("/api/") and not self._api_authorized():
             return
 
