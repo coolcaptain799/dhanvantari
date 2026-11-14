@@ -1,0 +1,74 @@
+"""Fail-closed regression tests for medicine identity resolution."""
+from unittest.mock import patch
+
+from engine.identity_resolver import resolve_medication_identity
+
+
+def test_rxnorm_transport_failure_does_not_fall_through_to_product_search():
+    with patch(
+        "engine.identity_resolver.resolve_ingredient_identity",
+        return_value={"status": "error", "message": "RxNorm timeout"},
+    ), patch(
+        "engine.identity_resolver.resolve_product_identity"
+    ) as product_lookup:
+        result = resolve_medication_identity("example medicine")
+
+    assert result["status"] == "error"
+    assert result["type"] == "unresolved"
+    assert result["resolution_stage"] == "ingredient_identity"
+    assert result["message"] == "RxNorm timeout"
+    product_lookup.assert_not_called()
+
+
+def test_ambiguous_product_resolution_does_not_promote_a_product_identity():
+    with patch(
+        "engine.identity_resolver.resolve_ingredient_identity",
+        return_value={"status": "not_applicable"},
+    ), patch(
+        "engine.identity_resolver.resolve_product_identity",
+        return_value={
+            "status": "ambiguous",
+            "candidate_count": 2,
+            "candidates": [
+                {"rxnorm_id": "101", "name": "Example 10 mg Tablet"},
+                {"rxnorm_id": "102", "name": "Example 20 mg Tablet"},
+            ],
+            "selected_product": None,
+            "ingredients": [],
+        },
+    ):
+        result = resolve_medication_identity("Example")
+
+    assert result["status"] == "ambiguous"
+    assert result["type"] == "product_or_brand"
+    assert "product_rxnorm_id" not in result
+    assert "rxnorm_id" not in result
+
+
+def test_unresolved_product_ingredients_never_become_a_single_ingredient():
+    with patch(
+        "engine.identity_resolver.resolve_ingredient_identity",
+        return_value={"status": "not_applicable"},
+    ), patch(
+        "engine.identity_resolver.resolve_product_identity",
+        return_value={
+            "status": "success",
+            "selected_product": {
+                "rxnorm_id": "201",
+                "name": "Example 500 mg Oral Tablet",
+            },
+            "ingredients": [],
+            "ingredient_resolution_status": "error",
+            "input_components": {
+                "strength": "500 mg",
+                "dosage_form": "tablet",
+            },
+        },
+    ):
+        result = resolve_medication_identity("Example 500 mg tablet")
+
+    assert result["status"] == "success"
+    assert result["product_rxnorm_id"] == "201"
+    assert result["resolution_scope"] == "multi_or_unresolved_ingredient_product"
+    assert result.get("rxnorm_id") is None
+    assert result.get("name") is None
