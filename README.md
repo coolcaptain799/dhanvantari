@@ -15,7 +15,7 @@ This package is the cleaned source-code baseline selected from `medicine_ai(4).z
 Open PowerShell in this folder:
 
 ```powershell
-py -3.15 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -23,7 +23,7 @@ python -m unittest discover -v
 python tools\verify_safety.py
 ```
 
-If Python 3.15 is unavailable or dependencies fail to install, use the Python version already validated in your environment and record the exact version. Do not copy the excluded virtual environment from another machine.
+The automated GitHub Actions baseline currently uses Python 3.12. Keep local verification on Python 3.12 for parity. Do not copy a virtual environment from another machine.
 
 ## Development rules
 
@@ -94,4 +94,4 @@ The current package includes development milestones through Step 5.30. See `STEP
 
 The current audited source tree includes structural evidence serialization fixes, strict JSON response handling, default loopback-only HTTP binding, and regression coverage for the bundled acetaminophen profile. See `BACKEND_AUDIT_2026-11-12.md` for the exact test results, remaining backend work, and limitations.
 
-For a fresh local setup, initialize the SQLite schema with `python create_database_schema.py` before starting the server. The current repository uses SQLite; PostgreSQL is not integrated. The local HTTP server has no authentication and must not be exposed to untrusted networks.
+For a fresh local setup, initialize the configured database schema with `python -m database.migrate` before starting the server. SQLite is the zero-configuration development backend; a psycopg 3 PostgreSQL adapter and PostgreSQL 16 CI integration test are now present. The successful CI run verifies the adapter against a temporary PostgreSQL 16 service, not a hosted production database. The local HTTP server is not production-hardened; configure authentication and deployment controls before exposing it to untrusted networks.
