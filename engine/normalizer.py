@@ -174,7 +174,7 @@ def parse_medicine_input(user_input):
     strength_pattern = re.compile(
         r"\b\d+(?:\.\d+)?\s*"
         r"(?:mg|g|mcg|µg|ug|ng|mL|ml|L|%|IU|units?|mEq|mmol)"
-        r"(?:\s*/\s*\d+(?:\.\d+)?\s*"
+        r"(?:\s*/\s*(?:\d+(?:\.\d+)?\s*)?"
         r"(?:mL|ml|L|mg|g|units?|IU|mEq|mmol))?"
         r"\b",
         re.IGNORECASE
