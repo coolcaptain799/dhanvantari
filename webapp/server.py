@@ -535,11 +535,15 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
                     print(f"[Dhanvantari] Profile persistence warning: {persistence_error}")
 
                 self._send_json(200, {"status": "success", "query": medicine_name, "record": record})
-            except Exception as exc:  # Keep server alive; expose a concise diagnostic.
+            except Exception as exc:  # Keep server alive without leaking upstream or secret details.
+                # Detailed exception text can contain provider URLs, identifiers or
+                # credentials. Keep diagnostics server-side and return a stable,
+                # non-sensitive error contract to API consumers.
+                print(f"[Dhanvantari] Medicine lookup failed: {type(exc).__name__}")
                 self._send_json(502, {
                     "status": "error",
+                    "code": "MEDICINE_LOOKUP_FAILED",
                     "message": "The medicine engine could not complete this lookup.",
-                    "detail": str(exc),
                 })
             return
 
