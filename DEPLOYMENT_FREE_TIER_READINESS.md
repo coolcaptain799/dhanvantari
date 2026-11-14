@@ -1,48 +1,41 @@
-# Dhanvantari external deployment readiness (pilot)
+# Dhanvantari external deployment readiness
 
-## Implemented deployment foundation
+## Verified in GitHub Actions
 
-- Docker image for the Python HTTP API and static web application.
-- Render Blueprint candidate with a generated bearer-token secret.
-- Runtime support for the platform-provided `PORT`.
-- Configurable SQLite path for local/container testing.
-- Startup schema migration and health/readiness endpoints.
-- Optional PostgreSQL persistence through psycopg 3 and `DATABASE_URL`/`DHANVANTARI_DATABASE_URL`.
+The repository's CI workflow on 2026-11-14 (run #50, commit `1d2e332`) completed successfully and verified:
 
-## Verified in CI
+- Python 3.12 package compilation.
+- Complete pytest suite: **811 passed and 66 subtests passed**.
+- SQLite schema migration and medicine-profile round trip.
+- PostgreSQL 16 migration, JSONB profile round trip and identity lookup.
 
-The latest successful GitHub Actions run (commit
-`61c800943bba7a6159e1e08e418319b6ee9aab95`) passed the complete regression
-suite (**804 tests and 66 subtests**), Python compilation, SQLite migration and
-profile round-trip, and PostgreSQL 16 migration/JSONB round-trip/identity lookup.
+This is repeatable CI verification using a temporary PostgreSQL 16 service. It is not a hosted-database test, public deployment, load test, or clinical validation.
 
-This is automated CI verification only. No public service has been deployed,
-and no hosted PostgreSQL provider has been connected or tested.
+## Deployment configuration
 
-## Free-tier storage limitation
+- Docker image runs the persistent Python HTTP server and static application.
+- Hosted use is configured for PostgreSQL through `DATABASE_URL`; SQLite is for local development only.
+- `/api/health` is a process health check. `/api/health/ready` checks database readiness and should be used by a host only after a real PostgreSQL URL is configured.
+- Remote/production mode requires a 32+ character API token.
+- Browser sign-in requires a 12+ character web password and an independent session-signing secret of at least 32 UTF-8 bytes.
+- Browser session cookies are HttpOnly, SameSite=Strict and Secure in production/TLS-terminated deployments.
+- Browser login throttling is process-local (five failures per client address in the 15-minute window, followed by a 15-minute lockout). A hosting-edge WAF/rate limit is still required for public use and multi-instance deployments.
 
-A free web-service filesystem may be ephemeral and may not provide persistent
-disks. The supplied Render Blueprint currently points to a local SQLite path;
-treat that configuration as a disposable pilot only. Do not store persistent
-production profiles or clinical workflow data there. For a persistent pilot,
-configure a managed PostgreSQL service and provide its connection URL through
-the host's secret/environment settings.
+## Render Blueprint boundary
 
-SQLite is single-instance storage. Do not horizontally scale this service or
-run multiple API replicas against the same SQLite file.
+The checked-in `render.yaml` configures the web service and generated secrets, but deliberately does **not** create a PostgreSQL database. The operator must provision a managed PostgreSQL instance and set its TLS-enabled connection URL as the secret `DATABASE_URL`. The blueprint uses the database readiness endpoint, so the service will not be considered ready until that database is reachable and migrated.
 
-## Required before public production
+The Render free web-service plan may sleep and does not promise production availability. Do not treat it as a production SLA or store persistent data on an ephemeral service filesystem.
 
-- Hosted PostgreSQL connectivity, provider TLS verification and migrations.
-- Authentication/authorization design, rate limiting and abuse controls.
-- HTTPS/domain and secure secret rotation.
-- Backup/restore drills, monitoring, alerting and operational ownership.
-- Load and concurrency testing.
-- Live source availability and end-to-end validation from the deployed region.
-- Scientific and clinical expert validation of evidence interpretation.
+## Remaining before public production
 
-## Deployment boundary
+1. Provision and connect a hosted PostgreSQL service; verify TLS and migrations against that exact provider.
+2. Configure hosting-edge WAF/rate limiting and trusted-proxy behavior.
+3. Verify backup and restore, retention, monitoring, alerting and secret rotation.
+4. Run load/concurrency tests and end-to-end tests from the deployment region.
+5. Complete authorization policy and privacy/security review for all patient-facing workflows.
+6. Complete independent scientific, regulatory and clinical expert validation.
 
-The Docker and Render files are deployment packaging, not evidence of an
-existing deployment. Provider account authorization, hosted database
-configuration and final production security review remain outstanding.
+## Release boundary
+
+The code and CI are materially more complete than the original packaging baseline, but **Dhanvantari is not yet publicly deployed or production-certified**. A green CI run establishes software regression checks against controlled test fixtures; it does not establish live source-provider reliability, clinical correctness, regulatory compliance, or hosted operational readiness.
