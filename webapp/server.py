@@ -551,21 +551,27 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             client_key = self.client_address[0] if self.client_address else "unknown"
             retry_after = _login_rate_limit(client_key)
             if retry_after:
+                body = b'{"status":"error","message":"Too many sign-in attempts. Try again later."}'
                 self.send_response(429)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Retry-After", str(retry_after))
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Length", "0")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
+                self.wfile.write(body)
                 return
             supplied = payload.get("password", "") if isinstance(payload, dict) else ""
             if not isinstance(supplied, str) or not hmac.compare_digest(supplied, expected):
                 retry_after = _record_login_failure(client_key)
                 if retry_after:
+                    body = b'{"status":"error","message":"Too many sign-in attempts. Try again later."}'
                     self.send_response(429)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
                     self.send_header("Retry-After", str(retry_after))
                     self.send_header("Cache-Control", "no-store")
-                    self.send_header("Content-Length", "0")
+                    self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
+                    self.wfile.write(body)
                     return
                 self._send_json(401, {"status": "unauthorized", "message": "Incorrect sign-in password."})
                 return
