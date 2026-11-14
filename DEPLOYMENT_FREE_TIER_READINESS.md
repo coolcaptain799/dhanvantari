@@ -1,25 +1,48 @@
 # Dhanvantari external deployment readiness (pilot)
 
-## Included
-- Docker image definition for the existing Python HTTP API and static web app.
-- Render Blueprint candidate (`render.yaml`) with generated bearer token.
-- `PORT` support for platforms that inject the listening port.
-- `DHANVANTARI_DATABASE_PATH` support so the SQLite file can be placed on an explicitly mounted writable volume.
-- Schema bootstrap on container start and existing `/api/health` endpoint.
+## Implemented deployment foundation
 
-## Important free-tier limitation
-The Render free web service filesystem is ephemeral and free instances do not provide a persistent disk. Therefore this Blueprint is suitable only for a disposable demonstration unless the database is moved to a separately managed persistent database. Do not store production user or clinical workflow data in this SQLite deployment. Free-tier availability, quotas, sleep behavior and provider terms can change.
+- Docker image for the Python HTTP API and static web application.
+- Render Blueprint candidate with a generated bearer-token secret.
+- Runtime support for the platform-provided `PORT`.
+- Configurable SQLite path for local/container testing.
+- Startup schema migration and health/readiness endpoints.
+- Optional PostgreSQL persistence through psycopg 3 and `DATABASE_URL`/`DHANVANTARI_DATABASE_URL`.
 
-SQLite is single-instance storage. Do not horizontally scale this service or run multiple API replicas against the same SQLite file. Before production use, implement and validate a PostgreSQL repository/driver migration, backup/restore, migrations, rate limiting, observability, TLS/domain configuration and secrets rotation.
+## Verified in CI
 
-## Deploy candidate
-1. Push this project to a Git repository.
-2. Create a Render Blueprint from the repository and review the generated secret.
-3. Deploy only as a disposable pilot; test `/api/health` and `/api/health/ready`.
-4. Keep API calls authenticated with `Authorization: Bearer <DHANVANTARI_API_TOKEN>` in production.
+The latest successful GitHub Actions run (commit
+`61c800943bba7a6159e1e08e418319b6ee9aab95`) passed the complete regression
+suite (**804 tests and 66 subtests**), Python compilation, SQLite migration and
+profile round-trip, and PostgreSQL 16 migration/JSONB round-trip/identity lookup.
 
-## Local container check
-`docker build -t dhanvantari:pilot .`
-`docker run --rm -p 8000:8000 -e DHANVANTARI_API_TOKEN=<32+ character secret> -e PORT=8000 dhanvantari:pilot`
+This is automated CI verification only. No public service has been deployed,
+and no hosted PostgreSQL provider has been connected or tested.
 
-This is deployment packaging, not a claim that a public deployment has already been created. Provider account authorization and final persistent database selection remain necessary.
+## Free-tier storage limitation
+
+A free web-service filesystem may be ephemeral and may not provide persistent
+disks. The supplied Render Blueprint currently points to a local SQLite path;
+treat that configuration as a disposable pilot only. Do not store persistent
+production profiles or clinical workflow data there. For a persistent pilot,
+configure a managed PostgreSQL service and provide its connection URL through
+the host's secret/environment settings.
+
+SQLite is single-instance storage. Do not horizontally scale this service or
+run multiple API replicas against the same SQLite file.
+
+## Required before public production
+
+- Hosted PostgreSQL connectivity, provider TLS verification and migrations.
+- Authentication/authorization design, rate limiting and abuse controls.
+- HTTPS/domain and secure secret rotation.
+- Backup/restore drills, monitoring, alerting and operational ownership.
+- Load and concurrency testing.
+- Live source availability and end-to-end validation from the deployed region.
+- Scientific and clinical expert validation of evidence interpretation.
+
+## Deployment boundary
+
+The Docker and Render files are deployment packaging, not evidence of an
+existing deployment. Provider account authorization, hosted database
+configuration and final production security review remain outstanding.
