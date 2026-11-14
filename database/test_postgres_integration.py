@@ -28,6 +28,11 @@ def test_postgresql_migration_and_profile_round_trip(monkeypatch, postgres_url):
         "schema_version": "001",
     }
 
+    # Applying the same migration again must be safe and must not duplicate
+    # the version ledger entry or disrupt existing schema objects.
+    second_result = migrate()
+    assert second_result == result
+
     profile_id = str(uuid.uuid4())
     profile = {
         "schema_version": "2.0",
@@ -62,4 +67,9 @@ def test_postgresql_migration_and_profile_round_trip(monkeypatch, postgres_url):
         versions = connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall()
+        table_count = connection.execute(
+            "SELECT COUNT(*) AS count FROM information_schema.tables "
+            "WHERE table_schema = 'public' AND table_name = 'medicine_profiles'"
+        ).fetchone()["count"]
     assert [row["version"] for row in versions].count("001") == 1
+    assert table_count == 1
