@@ -170,3 +170,31 @@ def test_pubchem_is_not_queried_when_product_ingredient_resolution_failed():
 
     pubchem_lookup.assert_not_called()
     assert result["sources"]["pubchem"]["status"] == "not_applicable"
+
+
+
+def test_normalizer_provider_exception_details_are_sanitized():
+    from engine.normalizer import normalize_medicine
+
+    with patch(
+        "engine.normalizer._get_json",
+        side_effect=RuntimeError("PRIVATE_TOKEN https://private.example"),
+    ):
+        result = normalize_medicine("example medicine")
+
+    assert result["status"] == "error"
+    assert "PRIVATE_TOKEN" not in str(result)
+    assert "private.example" not in str(result)
+
+
+def test_cross_source_identity_exception_details_are_sanitized():
+    from engine.identity_resolver import build_cross_source_identity
+
+    with patch(
+        "engine.identity_resolver.resolve_medication_identity",
+        side_effect=RuntimeError("PRIVATE_TOKEN https://private.example"),
+    ):
+        result = build_cross_source_identity("example medicine")
+
+    assert "PRIVATE_TOKEN" not in str(result)
+    assert "private.example" not in str(result)
