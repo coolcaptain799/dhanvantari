@@ -51,13 +51,26 @@ def _pair_specific(record: Any) -> bool:
     # A name match only proves that the label mentions the other medicine.
     # It does not make generic label context or a CYP mechanism pair-specific
     # clinical evidence. Promote only explicitly classified pair-level records.
-    return category in {
-        "pair_specific_clinical_pk",
+    if category == "pair_specific_clinical_pk":
+        return True
+
+    if category in {
         "pair_specific_recommendation",
         "avoid_concomitant_use",
         "dose_adjustment",
         "monitoring",
-    }
+    }:
+        # A management category alone is not enough: require both sides of
+        # the interaction to be explicitly named in the source record.
+        # Identity matching is handled separately by the identity gate.
+        perpetrator = evidence.get("perpetrator_drug") or data.get("perpetrator_drug")
+        affected = evidence.get("affected_drug") or data.get("affected_drug")
+        return bool(
+            isinstance(perpetrator, str) and perpetrator.strip()
+            and isinstance(affected, str) and affected.strip()
+        )
+
+    return False
 
 
 def _identity_state(identity: Any) -> str:
