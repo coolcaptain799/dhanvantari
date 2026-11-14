@@ -60,3 +60,8 @@ Configure these secrets in the hosting provider (never commit them):
 - `DHANVANTARI_SESSION_SECRET`: independent random secret, recommended at least 32 characters. If omitted, the API token is used as the session-signing key.
 
 Terminate HTTPS at the hosting provider. Do not expose production credentials in frontend configuration, query strings, logs, or repository files. Rotate the session secret to invalidate all existing browser sessions.
+
+
+### Browser login abuse controls
+
+The application applies a process-local throttle to browser sign-in: five incorrect passwords from the same client address within the 15-minute window trigger a 15-minute lockout and an HTTP 429 response with `Retry-After`. The throttle is intentionally bounded in memory and resets on process restart; it is not a substitute for provider-level WAF, reverse-proxy rate limiting, or distributed abuse controls when running multiple instances. Configure those controls at the hosting edge before broad public access. The session-signing secret must contain at least 32 UTF-8 bytes; a shorter configured value fails closed.
