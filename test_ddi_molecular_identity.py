@@ -147,17 +147,3 @@ class TestDDIIdentityResolution(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-    @patch("engine.ddi_identity.get_pubchem_record")
-    @patch("engine.ddi_identity.normalize_medicine")
-    def test_combination_term_requires_component_resolution_before_ddi_lookup(
-        self, normalize, pubchem
-    ):
-        result = resolve_ddi_identity("ingredient A/ingredient B")
-
-        self.assertEqual(result["status"], "requires_component_resolution")
-        self.assertEqual(result["entity_type"], "combination")
-        self.assertEqual(result["components"], ["ingredient a", "ingredient b"])
-        self.assertFalse(result["ddi_identity_eligible"])
-        normalize.assert_not_called()
-        pubchem.assert_not_called()
