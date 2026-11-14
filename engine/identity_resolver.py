@@ -398,7 +398,7 @@ def _strength_matches(
 
     requested = extract(requested_strength)
     candidate = extract(candidate_name)
-    return bool(requested) and candidate[:len(requested)] == requested
+    return bool(requested) and candidate == requested
 
 
 # ============================================================
