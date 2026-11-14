@@ -62,3 +62,23 @@ def test_non_text_search_input_returns_validation_error():
     for value in (None, 123, [], {}):
         result = parse_medicine_input(value)
         assert result["status"] == "error"
+
+
+
+def test_unit_strength_aliases_and_bracketed_international_units_are_preserved():
+    for query, expected in (
+        ("insulin 100 UNT/1 ML injection", "100 UNT/1 ML"),
+        ("insulin 100 U/mL injection", "100 U/mL"),
+        ("cholecalciferol 60000 [IU] capsule", "60000 [IU]"),
+    ):
+        components = parse_medicine_input(query)["detected_components"]
+        assert components["strength"] == expected
+
+
+def test_decimal_comma_strength_is_preserved_without_changing_value():
+    components = parse_medicine_input(
+        "medicine 0,5 mmol/mL oral solution"
+    )["detected_components"]
+    assert components["name_or_product"] == "medicine"
+    assert components["strength"] == "0,5 mmol/mL"
+    assert components["dosage_form"] == "solution"
