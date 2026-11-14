@@ -116,8 +116,30 @@ class ClinicalDDIRecommendationPipelineTests(unittest.TestCase):
             label_result={"status": "error", "message": "service unavailable"},
         )
         self.assertEqual(result["status"], "source_error")
-        self.assertIn("service unavailable", result["source_message"])
+        self.assertNotIn("service unavailable", result["source_message"])
+        self.assertIn("provider diagnostics were withheld", result["source_message"])
         self.assertIn("No negative interaction conclusion", result["interpretation_limit"])
+
+    def test_provider_exception_details_are_not_returned_to_callers(self):
+        with patch(
+            "engine.clinical_ddi_recommendation_pipeline.get_fda_label_by_generic_name",
+            side_effect=RuntimeError("PRIVATE_API_TOKEN=https://provider.invalid/request"),
+        ):
+            result = retrieve_pair_openfda_recommendations(
+                _pair_identity(), "fluconazole", "drug-b"
+            )
+        self.assertEqual(result["status"], "source_error")
+        self.assertNotIn("PRIVATE_API_TOKEN", str(result))
+        self.assertNotIn("provider.invalid", str(result))
+
+    def test_success_response_without_labels_is_retrieval_incomplete(self):
+        result = retrieve_pair_openfda_recommendations(
+            _pair_identity(), "fluconazole", "drug-b",
+            label_result={"status": "success"},
+        )
+        self.assertEqual(result["status"], "retrieval_incomplete")
+        self.assertEqual(result["evidence_count"], 0)
+        self.assertIn("no negative interaction conclusion", result["interpretation_limit"])
 
     def test_valid_label_without_recommendations_is_explicitly_limited(self):
         result = retrieve_pair_openfda_recommendations(
