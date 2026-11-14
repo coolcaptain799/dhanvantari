@@ -4,7 +4,7 @@ from tools.audit_medicine_catalog import ROOT, audit_catalog
 
 class MedicineCatalogAuditPathTests(unittest.TestCase):
     def test_tools_script_resolves_project_root(self):
-        self.assertEqual(ROOT.name, "Dhanvantari_Canonical_Working")
+        self.assertEqual(ROOT.name, "Dhanvantari")
         self.assertTrue((ROOT / "engine").is_dir())
         self.assertTrue((ROOT / "data").is_dir())
 
