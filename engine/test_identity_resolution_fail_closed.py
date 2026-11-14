@@ -112,3 +112,61 @@ def test_genuine_missing_rxnorm_properties_remains_not_found():
 
     assert result["status"] == "not_found"
     assert result["rxnorm_id"] == "12345"
+
+
+def test_pubchem_is_not_queried_for_combination_product_molecules():
+    from engine.identity_resolver import build_cross_source_identity
+
+    with patch(
+        "engine.identity_resolver.resolve_medication_identity",
+        return_value={
+            "status": "success",
+            "type": "product_or_brand",
+            "product_resolution": {
+                "status": "success",
+                "selected_product": {
+                    "rxnorm_id": "900",
+                    "name": "Example Combination Tablet",
+                },
+                "ingredients": [
+                    {"rxnorm_id": "101", "name": "Ingredient A", "tty": "IN"},
+                    {"rxnorm_id": "102", "name": "Ingredient B", "tty": "IN"},
+                ],
+                "ingredient_resolution_status": "success",
+            },
+        },
+    ), patch(
+        "engine.identity_resolver.get_pubchem_record"
+    ) as pubchem_lookup:
+        result = build_cross_source_identity("Example Combination Tablet")
+
+    pubchem_lookup.assert_not_called()
+    assert result["sources"]["pubchem"]["status"] == "not_applicable"
+    assert result["sources"]["pubchem"]["search_name"] is None
+
+
+def test_pubchem_is_not_queried_when_product_ingredient_resolution_failed():
+    from engine.identity_resolver import build_cross_source_identity
+
+    with patch(
+        "engine.identity_resolver.resolve_medication_identity",
+        return_value={
+            "status": "success",
+            "type": "product_or_brand",
+            "product_resolution": {
+                "status": "success",
+                "selected_product": {
+                    "rxnorm_id": "901",
+                    "name": "Example Product",
+                },
+                "ingredients": [],
+                "ingredient_resolution_status": "error",
+            },
+        },
+    ), patch(
+        "engine.identity_resolver.get_pubchem_record"
+    ) as pubchem_lookup:
+        result = build_cross_source_identity("Example Product")
+
+    pubchem_lookup.assert_not_called()
+    assert result["sources"]["pubchem"]["status"] == "not_applicable"
