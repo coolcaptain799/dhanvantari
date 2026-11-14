@@ -365,7 +365,13 @@ def _strength_matches(
     candidate_name,
     requested_strength
 ):
-    """Compare complete numeric strength expressions, never substrings."""
+    """Compare complete strength expressions using normalized units.
+
+    Matching is exact across numeric components and units. Supports mass,
+    volume, IU, unit, mEq and mmol expressions. RxNorm may write an implicit
+    concentration denominator as /1 ML while a query writes /mL; those forms
+    are equivalent. No mass/volume conversions are inferred.
+    """
     if not requested_strength:
         return True
 
@@ -374,32 +380,62 @@ def _strength_matches(
     strength_pattern = re.compile(
         r"(?<![a-z0-9.])"
         r"(\d+(?:[.,]\d+)?)\s*"
-        r"(mcg|µg|μg|ug|mg|g|ng|ml|mL|l|L|%)"
+        r"(\[?mcg|µg|μg|ug|mg|g|ng|ml|l|%|iu|units?|u|unt|meq|mmol\]?)"
         r"(?![a-z])",
+        re.IGNORECASE,
+    )
+    implicit_denominator_pattern = re.compile(
+        r"\s*/\s*(mcg|µg|μg|ug|mg|g|ng|ml|l|iu|units?|u|unt|meq|mmol)\b",
         re.IGNORECASE,
     )
     unit_aliases = {
         "µg": "mcg", "μg": "mcg", "ug": "mcg",
         "mcg": "mcg", "mg": "mg", "g": "g", "ng": "ng",
         "ml": "ml", "l": "l", "%": "%",
+        "iu": "iu", "[iu]": "iu",
+        "unit": "unit", "units": "unit", "u": "unit", "unt": "unit",
+        "meq": "meq", "mmol": "mmol",
     }
 
     def extract(value):
+        text = str(value)
         result = []
-        for match in strength_pattern.finditer(str(value)):
+        matches = list(strength_pattern.finditer(text))
+
+        for index, match in enumerate(matches):
             amount_text = match.group(1).replace(",", ".")
             try:
                 amount = Decimal(amount_text).normalize()
             except InvalidOperation:
                 return None
-            unit = unit_aliases[match.group(2).casefold()]
+
+            unit = unit_aliases.get(match.group(2).casefold())
+            if unit is None:
+                return None
             result.append((amount, unit))
+
+            # Normalize an implicit denominator: 100 units/mL == 100 UNT/1 mL.
+            suffix_end = (
+                matches[index + 1].start()
+                if index + 1 < len(matches)
+                else len(text)
+            )
+            denominator = implicit_denominator_pattern.match(
+                text[match.end():suffix_end]
+            )
+            if denominator:
+                denominator_unit = unit_aliases.get(
+                    denominator.group(1).casefold()
+                )
+                if denominator_unit is None:
+                    return None
+                result.append((Decimal("1"), denominator_unit))
+
         return result
 
     requested = extract(requested_strength)
     candidate = extract(candidate_name)
     return bool(requested) and candidate == requested
-
 
 # ============================================================
 # DOSAGE FORM MATCHING
