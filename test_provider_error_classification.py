@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from APIs.provider_errors import classify_provider_exception
-from APIs import chembl, openfda, rxclass
+from APIs import chembl, dailymed, openfda, pubchem, rxclass, rxnorm
 
 
 @pytest.mark.parametrize(
@@ -62,3 +62,26 @@ def test_http_status_from_requests_is_classified_without_response_body():
     assert result["error"] == "rate_limited"
     assert result["retryable"] is True
     assert "SECRET" not in str(result)
+
+def test_pubchem_transport_failure_is_sanitized():
+    with patch("APIs.pubchem.urllib.request.urlopen", side_effect=urllib.error.URLError("token=SECRET")):
+        with pytest.raises(RuntimeError) as caught:
+            pubchem._get_json("https://private.example/?token=SECRET")
+    assert "SECRET" not in str(caught.value)
+    assert "private.example" not in str(caught.value)
+
+
+def test_dailymed_transport_failure_is_sanitized():
+    with patch("APIs.dailymed.requests.get", side_effect=__import__("requests").Timeout("token=SECRET")):
+        with pytest.raises(RuntimeError) as caught:
+            dailymed._get_json("https://private.example/?token=SECRET")
+    assert "SECRET" not in str(caught.value)
+    assert "private.example" not in str(caught.value)
+
+
+def test_rxnorm_transport_failure_is_sanitized():
+    with patch("APIs.rxnorm.urllib.request.urlopen", side_effect=urllib.error.URLError("token=SECRET")):
+        with pytest.raises(RuntimeError) as caught:
+            rxnorm._get_json("https://private.example/?token=SECRET")
+    assert "SECRET" not in str(caught.value)
+    assert "private.example" not in str(caught.value)
