@@ -1,49 +1,24 @@
 import requests
 
+from APIs.provider_errors import classify_provider_exception
+
 
 CHEMBL_BASE_URL = "https://www.ebi.ac.uk/chembl/api/data"
 DEFAULT_TIMEOUT = 20
 
 
 def _get_json(endpoint, params=None, timeout=DEFAULT_TIMEOUT):
-    """Send a GET request to the ChEMBL API."""
-
+    """Send a bounded GET request and return sanitized, schema-checked JSON."""
     url = f"{CHEMBL_BASE_URL}/{endpoint}"
-
     try:
-        response = requests.get(
-            url,
-            params=params,
-            timeout=timeout
-        )
-
+        response = requests.get(url, params=params, timeout=timeout)
         response.raise_for_status()
-
-        return {
-            "status": "success",
-            "data": response.json()
-        }
-
-    except requests.exceptions.Timeout:
-        return {
-            "status": "error",
-            "error": "timeout",
-            "message": "ChEMBL request timed out."
-        }
-
-    except requests.exceptions.RequestException as e:
-        return {
-            "status": "error",
-            "error": "request_error",
-            "message": str(e)
-        }
-
-    except ValueError:
-        return {
-            "status": "error",
-            "error": "invalid_json",
-            "message": "ChEMBL returned invalid JSON."
-        }
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return {"status": "error", "error": "invalid_response", "message": "ChEMBL returned an unexpected response format.", "retryable": False}
+        return {"status": "success", "data": payload}
+    except Exception as exc:
+        return classify_provider_exception("ChEMBL", exc)
 
 
 def search_molecule(medicine_name, limit=10):
