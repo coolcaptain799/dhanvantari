@@ -8,8 +8,6 @@ from __future__ import annotations
 import json
 import socket
 import urllib.error
-import urllib.parse
-import urllib.request
 
 
 def classify_provider_exception(source: str, exc: BaseException) -> dict:
@@ -36,6 +34,16 @@ def classify_provider_exception(source: str, exc: BaseException) -> dict:
             code, message, retryable = "timeout", f"{source} request timed out.", True
         else:
             code, message, retryable = "network_error", f"{source} could not be reached.", True
+    elif getattr(getattr(exc, "response", None), "status_code", None) is not None:
+        status_code = int(exc.response.status_code)
+        if status_code == 404:
+            return {"status": "not_found", "error": "not_found", "message": f"{source} returned no matching record.", "retryable": False}
+        if status_code == 429:
+            code, message, retryable = "rate_limited", f"{source} rate limit reached.", True
+        elif status_code >= 500:
+            code, message, retryable = "upstream_unavailable", f"{source} service is temporarily unavailable.", True
+        else:
+            code, message = "http_error", f"{source} returned an HTTP error."
     elif isinstance(exc, json.JSONDecodeError):
         code, message = "invalid_json", f"{source} returned invalid JSON."
     else:
