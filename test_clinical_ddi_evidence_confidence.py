@@ -43,6 +43,15 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
         self.assertEqual(result["record_counts"]["pair_specific_records"], 1)
         self.assertEqual(result["record_counts"]["pair_specific_records_with_complete_provenance"], 1)
 
+    def test_management_category_without_both_named_drugs_is_not_pair_specific(self):
+        incomplete = recommendation()
+        del incomplete["evidence"]["affected_drug"]
+        result = assess_clinical_ddi_evidence_support(
+            identity(), {}, {"avoid_concomitant_use": [incomplete]}
+        )
+        self.assertEqual(result["evidence_support"], "insufficient")
+        self.assertEqual(result["record_counts"]["pair_specific_records"], 0)
+
     def test_identity_inconclusive_caps_support_at_limited(self):
         result = assess_clinical_ddi_evidence_support(
             identity(molecular="inconclusive"), {},
