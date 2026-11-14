@@ -1200,69 +1200,48 @@ def build_cross_source_identity(
 
     try:
 
-        pubchem_search_name = medicine_name
-
+        pubchem_search_name = None
         product_result = identity_record.get(
             "product_resolution",
             {}
         )
 
-        ingredients = product_result.get(
-            "ingredients",
-            []
-        )
+        # PubChem molecule-level properties must never be queried using a
+        # brand/product label or an unresolved combination product. Only a
+        # uniquely resolved ingredient is a safe molecule lookup key.
+        if product_result:
+            ingredients = product_result.get("ingredients", [])
+            if (
+                product_result.get("status") == "success"
+                and len(ingredients) == 1
+                and isinstance(ingredients[0], dict)
+                and ingredients[0].get("name")
+                and ingredients[0].get("rxnorm_id")
+            ):
+                pubchem_search_name = ingredients[0]["name"]
 
-        # Specific product with exactly one ingredient
-        if (
-            product_result.get(
-                "status"
-            ) == "success"
-            and len(ingredients) == 1
-            and ingredients[0].get(
-                "name"
-            )
-        ):
-
-            pubchem_search_name = (
-                ingredients[0]["name"]
-            )
-
-        # Direct ingredient search
         elif (
-            identity_record.get(
-                "search_resolution",
-                {}
-            ).get(
-                "type"
-            ) == "ingredient"
+            identity_record.get("search_resolution", {}).get("status") == "success"
+            and identity_record.get("search_resolution", {}).get("type") == "ingredient"
         ):
-
             pubchem_search_name = (
-                identity_record.get(
-                    "canonical",
-                    {}
-                ).get(
-                    "name"
-                )
+                identity_record.get("canonical", {}).get("name")
                 or medicine_name
             )
 
-        pubchem_record = (
-            get_pubchem_record(
-                pubchem_search_name
-            )
-        )
-
-        add_pubchem_identity(
-            identity_record,
-            pubchem_record
-        )
-
-        identity_record[
-            "sources"
-        ]["pubchem"][
-            "search_name"
-        ] = pubchem_search_name
+        if pubchem_search_name:
+            pubchem_record = get_pubchem_record(pubchem_search_name)
+            add_pubchem_identity(identity_record, pubchem_record)
+            identity_record["sources"]["pubchem"]["search_name"] = pubchem_search_name
+        else:
+            identity_record["sources"]["pubchem"] = {
+                "status": "not_applicable",
+                "message": (
+                    "PubChem molecule enrichment was skipped because a "
+                    "single validated ingredient identity was not available."
+                ),
+                "search_name": None,
+            }
 
     except Exception as e:
 
