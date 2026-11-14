@@ -282,6 +282,43 @@ def _has_content(value):
     return True
 
 
+_PROVENANCE_IDENTITY_KEYS = (
+    "doi", "pmid", "pmcid", "nct_id", "document_id", "label_id",
+    "set_id", "setid", "spl_version",
+)
+
+
+def _normalize_provenance_identifier(key, value):
+    if value is None:
+        return None
+    normalized = " ".join(str(value).strip().split()).casefold()
+    if key == "doi":
+        normalized = normalized.removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+        normalized = normalized.removeprefix("doi:")
+    return normalized or None
+
+
+def _extract_provenance_identifiers(metadata):
+    if not isinstance(metadata, dict):
+        return []
+    identifiers = []
+    for key in _PROVENANCE_IDENTITY_KEYS:
+        raw = metadata.get(key)
+        values = raw if isinstance(raw, (list, tuple, set)) else [raw]
+        for value in values:
+            normalized = _normalize_provenance_identifier(key, value)
+            if normalized:
+                identifiers.append({"type": "set_id" if key == "setid" else key,
+                                    "value": normalized})
+    unique, seen = [], set()
+    for item in identifiers:
+        token = (item["type"], item["value"])
+        if token not in seen:
+            seen.add(token)
+            unique.append(item)
+    return unique
+
+
 def assess_evidence_record_quality(item, structural_path=()):
     """Audit record-level traceability without grading scientific truth.
 
@@ -307,6 +344,7 @@ def assess_evidence_record_quality(item, structural_path=()):
     ]
     has_evidence_text = isinstance(metadata_value, str) and bool(metadata_value.strip())
     has_provenance = bool(reference_fields or has_evidence_text)
+    provenance_identifiers = _extract_provenance_identifiers(metadata)
     missing_provenance = [] if has_provenance else ["source_reference_or_evidence_text"]
 
     if missing_core:
@@ -324,6 +362,7 @@ def assess_evidence_record_quality(item, structural_path=()):
         "missing_core_fields": missing_core,
         "missing_provenance_fields": missing_provenance,
         "available_reference_fields": reference_fields,
+        "provenance_identifiers": provenance_identifiers,
         "has_source_evidence_text": has_evidence_text,
         "scientific_validity_assessed": False,
     }
@@ -336,6 +375,25 @@ def _build_provenance_quality_report(evidence_with_paths):
         for item, path in evidence_with_paths
     ]
     counts = Counter(item["status"] for item in assessments)
+    identifier_records = {}
+    for assessment in assessments:
+        for identifier in assessment["provenance_identifiers"]:
+            token = (identifier["type"], identifier["value"])
+            identifier_records.setdefault(token, []).append(assessment["structural_path"])
+    duplicate_identifier_groups = [
+        {
+            "identifier_type": key,
+            "identifier_value": value,
+            "record_count": len(paths),
+            "structural_paths": paths,
+            "interpretation": (
+                "Shared explicit provenance identifier; review for duplicate "
+                "or shared-source evidence before counting independent support."
+            ),
+        }
+        for (key, value), paths in sorted(identifier_records.items())
+        if len(paths) > 1
+    ]
     missing_core = Counter(
         field for item in assessments for field in item["missing_core_fields"]
     )
@@ -352,6 +410,11 @@ def _build_provenance_quality_report(evidence_with_paths):
         "records_with_traceability_gaps": sum(
             1 for item in assessments if item["missing_provenance_fields"]
         ),
+        "records_with_provenance_identifiers": sum(
+            1 for item in assessments if item["provenance_identifiers"]
+        ),
+        "duplicate_identifier_group_count": len(duplicate_identifier_groups),
+        "duplicate_identifier_groups": duplicate_identifier_groups,
         "missing_core_fields": dict(sorted(missing_core.items())),
         "missing_provenance_fields": dict(sorted(missing_provenance.items())),
         "records": assessments,
