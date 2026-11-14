@@ -5,32 +5,34 @@
 - PostgreSQL DDL for `medicine_profiles` with JSONB profile storage.
 - Type-scoped identity indexes matching repository lookup patterns.
 - PostgreSQL connection adapter using psycopg 3 and dictionary row results.
-- Qmark-to-psycopg placeholder translation that skips quoted strings, quoted identifiers, SQL comments, and dollar-quoted bodies.
+- SQL qmark placeholder translation that preserves quoted strings, quoted identifiers, comments and dollar-quoted bodies.
 - Version ledger table (`schema_migrations`) and schema version `001`.
 - SQLite and PostgreSQL migration paths.
-- Repository operations for saving, retrieving, and resolving profiles by type-scoped identifiers.
-- GitHub Actions PostgreSQL 16 service integration test.
+- Repository save, retrieve and type-scoped identity lookup operations.
+- PostgreSQL 16 service-container integration test in GitHub Actions.
 
-## Verified in GitHub Actions
+## Latest verified GitHub Actions run
 
-The successful run for commit `1dadbd6` reported:
+- Commit: `61c800943bba7a6159e1e08e418319b6ee9aab95`
+- Workflow run: [43562409691](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43562409691)
+- Result: **success**
+- Full pytest suite: **804 passed, 66 subtests passed**
+- Python package compilation: passed
+- SQLite schema migration and profile JSON round-trip: passed
+- PostgreSQL 16 schema migration, JSONB profile round-trip and type-scoped identity lookup: passed
 
-- 797 tests passed.
-- 66 subtests passed.
-- SQLite migration and profile round-trip passed.
-- PostgreSQL 16 migration, JSONB profile round-trip, and identity lookup passed.
-
-The adapter hardening in subsequent commits is being verified in the next CI run; do not treat those changes as tested until that run completes.
+These results supersede earlier historical test counts in this file and earlier audit reports. They demonstrate CI behavior against a temporary PostgreSQL 16 service, not a hosted production database.
 
 ## Still required before production deployment
 
 - A real hosted PostgreSQL provider connection and secret configuration.
-- Production connection pooling / lifecycle policy and provider-specific SSL verification.
-- A reviewed SQLite-to-PostgreSQL data export/import procedure with row counts, JSON validation, and identity reconciliation.
-- Backup/restore drills, monitoring, rate limiting, authorization, and deployment smoke tests.
+- Provider-specific TLS/SSL verification and connection lifecycle/pooling policy.
+- A reviewed SQLite-to-PostgreSQL export/import procedure with row counts, JSON validation and identity reconciliation.
+- Backup/restore drills, monitoring, rate limiting, authorization and deployment smoke tests.
 - Migration rollback/forward-compatibility policy and operational runbook.
 - Load testing with realistic profile sizes and concurrent requests.
+- Live external-source smoke tests from the actual deployment environment.
 
 ## Operational rule
 
-Do not point a public production deployment at PostgreSQL until the hosted-provider connection, migration, read/write round-trip, health checks, backups, and restore path have all been verified. A passing GitHub service-container test proves the adapter against PostgreSQL 16 in CI; it does not prove a hosted deployment is ready.
+Do not point a public production deployment at PostgreSQL until hosted-provider connectivity, migration, read/write round-trip, health checks, backups and restore path have been verified. A passing GitHub service-container test does not prove a hosted deployment is ready.
