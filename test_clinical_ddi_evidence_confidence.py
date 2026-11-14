@@ -99,6 +99,8 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
             "evidence_attribution": {
                 "clinical_pk_evidence": {"evidence": [{
                     "category": "pair_specific_clinical_pk",
+                    "perpetrator_drug": "drug-a",
+                    "affected_drug": "drug-b",
                     "source_provenance": {
                         "source": "DailyMed", "set_id": "D1",
                         "effective_date": "2026-01-01",
@@ -114,6 +116,8 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
             "evidence_attribution": {
                 "clinical_pk_evidence": {"evidence": [{
                     "category": "pair_specific_clinical_pk",
+                    "perpetrator_drug": "drug-a",
+                    "affected_drug": "drug-b",
                 }]}
             }
         }
@@ -151,6 +155,8 @@ class ClinicalDDIEvidenceSupportTests(unittest.TestCase):
             "evidence_attribution": {
                 "clinical_pk_evidence": {"evidence": [{
                     "category": "pair_specific_clinical_pk",
+                    "perpetrator_drug": "drug-a",
+                    "affected_drug": "drug-b",
                     "source_provenance": {"source": "DailyMed", "set_id": "D1",
                                           "effective_date": "2026-01-01"},
                 }]}
