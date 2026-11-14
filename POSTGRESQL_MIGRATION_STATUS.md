@@ -1,22 +1,36 @@
-# PostgreSQL migration readiness — Step 5.50 groundwork
+# PostgreSQL migration status — verified CI baseline
 
-## Prepared
+## Implemented
 
 - PostgreSQL DDL for `medicine_profiles` with JSONB profile storage.
-- Type-scoped identity indexes matching the current SQLite repository access patterns.
-- Optional psycopg 3 dependency declaration in `requirements-postgresql.txt`.
+- Type-scoped identity indexes matching repository lookup patterns.
+- PostgreSQL connection adapter using psycopg 3 and dictionary row results.
+- Qmark-to-psycopg placeholder translation that skips quoted strings, quoted identifiers, SQL comments, and dollar-quoted bodies.
+- Version ledger table (`schema_migrations`) and schema version `001`.
+- SQLite and PostgreSQL migration paths.
+- Repository operations for saving, retrieving, and resolving profiles by type-scoped identifiers.
+- GitHub Actions PostgreSQL 16 service integration test.
 
-## Not yet production-enabled
+## Verified in GitHub Actions
 
-The current `database/profile_repository.py` still uses SQLite-specific connection handling,
-`sqlite3.Row`, qmark placeholders, and SQLite transaction semantics. The current runtime
-must **not** be pointed at a PostgreSQL `DATABASE_URL`. A PostgreSQL repository adapter,
-connection lifecycle, migration runner, and live PostgreSQL integration tests are still
-required before external persistent database deployment can be called complete.
+The successful run for commit `1dadbd6` reported:
 
-## Migration
+- 797 tests passed.
+- 66 subtests passed.
+- SQLite migration and profile round-trip passed.
+- PostgreSQL 16 migration, JSONB profile round-trip, and identity lookup passed.
 
-Apply `database/migrations/postgresql/001_medicine_profiles.sql` to a new PostgreSQL
- database after reviewing it for the target provider. Existing SQLite data migration
-requires a separate export/import procedure with row counts, JSON validation, and
-identity-index reconciliation; do not copy the SQLite file into a cloud database.
+The adapter hardening in subsequent commits is being verified in the next CI run; do not treat those changes as tested until that run completes.
+
+## Still required before production deployment
+
+- A real hosted PostgreSQL provider connection and secret configuration.
+- Production connection pooling / lifecycle policy and provider-specific SSL verification.
+- A reviewed SQLite-to-PostgreSQL data export/import procedure with row counts, JSON validation, and identity reconciliation.
+- Backup/restore drills, monitoring, rate limiting, authorization, and deployment smoke tests.
+- Migration rollback/forward-compatibility policy and operational runbook.
+- Load testing with realistic profile sizes and concurrent requests.
+
+## Operational rule
+
+Do not point a public production deployment at PostgreSQL until the hosted-provider connection, migration, read/write round-trip, health checks, backups, and restore path have all been verified. A passing GitHub service-container test proves the adapter against PostgreSQL 16 in CI; it does not prove a hosted deployment is ready.
