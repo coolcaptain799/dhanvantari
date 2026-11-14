@@ -63,6 +63,8 @@ def test_traceable_pair_specific_pk_evidence_can_receive_strong_support_grade():
         "clinical_pk_evidence": {
             "records": [{
                 "category": "pair_specific_clinical_pk",
+                "perpetrator_drug": "fluconazole",
+                "affected_drug": "warfarin",
                 "source": "DailyMed",
                 "evidence": {
                     "source_provenance": {
@@ -79,3 +81,26 @@ def test_traceable_pair_specific_pk_evidence_can_receive_strong_support_grade():
 
     assert result["evidence_support"] == "strong"
     assert result["record_counts"]["pair_specific_records"] == 1
+
+
+def test_pk_category_without_both_named_drugs_is_not_pair_specific():
+    evidence = {
+        "clinical_pk_evidence": {
+            "records": [{
+                "category": "pair_specific_clinical_pk",
+                "source": "DailyMed",
+                "evidence": {
+                    "source_provenance": {
+                        "source": "DailyMed",
+                        "set_id": "example-set-id",
+                        "effective_date": "2025-01-01",
+                    }
+                },
+            }]
+        }
+    }
+
+    result = assess_clinical_ddi_evidence_support(_matched_identity(), evidence)
+
+    assert result["evidence_support"] == "insufficient"
+    assert result["record_counts"]["pair_specific_records"] == 0
