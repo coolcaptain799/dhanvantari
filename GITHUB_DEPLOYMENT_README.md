@@ -34,7 +34,10 @@ Required in remote/production mode:
 - `DHANVANTARI_HOST=0.0.0.0`
 - `DHANVANTARI_ALLOW_REMOTE=1`
 - `DHANVANTARI_API_TOKEN` (at least 32 characters)
-- `DATABASE_URL` (PostgreSQL DSN)
+- `DHANVANTARI_SESSION_SECRET` (independent random secret, at least 32 UTF-8 bytes)
+- `DHANVANTARI_WEB_PASSWORD` (browser sign-in password, at least 12 characters)
+- `DATABASE_URL` (PostgreSQL DSN; do not use ephemeral SQLite storage for persistent hosted profiles)
+- `DHANVANTARI_TLS_TERMINATED=1` when HTTPS is terminated by the trusted hosting proxy
 
 Never place secrets in source code or commit them to GitHub. Configure them in the hosting provider's encrypted environment-variable settings.
 
@@ -51,7 +54,7 @@ This is a GitHub-ready deployment-preparation package, not a claim of public dep
 
 ## Production browser authentication
 
-The public application shell does not contain or request the permanent API bearer token. In production, browser users sign in through `/api/auth/login`; the server issues an eight-hour, HMAC-signed, HttpOnly, SameSite=Strict session cookie. The cookie is Secure whenever `DHANVANTARI_ENV=production`.
+The public application shell does not contain or request the permanent API bearer token. In production, browser users sign in through `/api/auth/login`; the server issues an eight-hour, HMAC-signed, HttpOnly, SameSite=Strict session cookie. The cookie is Secure whenever `DHANVANTARI_ENV=production`. Use an independent `DHANVANTARI_SESSION_SECRET` of at least 32 UTF-8 bytes; the server now rejects shorter signing secrets.
 
 Configure these secrets in the hosting provider (never commit them):
 
@@ -65,3 +68,8 @@ Terminate HTTPS at the hosting provider. Do not expose production credentials in
 ### Browser login abuse controls
 
 The application applies a process-local throttle to browser sign-in: five incorrect passwords from the same client address within the 15-minute window trigger a 15-minute lockout and an HTTP 429 response with `Retry-After`. The throttle is intentionally bounded in memory and resets on process restart; it is not a substitute for provider-level WAF, reverse-proxy rate limiting, or distributed abuse controls when running multiple instances. Configure those controls at the hosting edge before broad public access. The session-signing secret must contain at least 32 UTF-8 bytes; a shorter configured value fails closed.
+
+
+### Render Blueprint configuration
+
+The checked-in `render.yaml` is a web-service blueprint only; it does not provision a PostgreSQL database. It generates separate API-token, browser-password and session-signing secrets, and deliberately declares `DATABASE_URL` as a dashboard-supplied secret. Before deploying, provision a managed PostgreSQL database, add its TLS-enabled connection URL as `DATABASE_URL`, and confirm `/api/health/ready` reports the database as ready. The free web-service plan may sleep and is not a production availability commitment. The login throttle is process-local, so configure hosting-edge rate limiting/WAF before public access.
