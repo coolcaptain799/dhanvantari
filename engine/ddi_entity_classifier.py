@@ -78,16 +78,20 @@ def classify_ddi_entity(interaction_term):
     # COMBINATION THERAPY
     # --------------------------------------------------------
 
-    if "/" in normalized_name:
+    # Combination names may use slash or plus separators. The plus form is
+    # also used by the identity layer when it renders a generic component set.
+    separator = "/" if "/" in normalized_name else (
+        "+" if "+" in normalized_name else None
+    )
 
+    if separator:
         components = [
             component.strip()
-            for component in normalized_name.split("/")
+            for component in normalized_name.split(separator)
             if component.strip()
         ]
 
         if len(components) >= 2:
-
             return {
                 "status": "classified",
                 "input_name": original_name,
