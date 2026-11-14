@@ -373,21 +373,26 @@ def _strength_matches(
         candidate_name
     )
 
-    requested = _normalize_match_text(
-        requested_strength
-    )
+    def normalize_strength(value):
+        # Normalize micro symbols before punctuation folding; µ is non-ASCII
+        # and would otherwise be discarded, turning "5 µg" into "5 g".
+        value = str(value).casefold().replace("µg", "mcg").replace("μg", "mcg")
+        value = _normalize_match_text(value)
+        value = re.sub(r"\\b(?:ug|mcg)\\b", "mcg", value)
+        return value
 
-    requested = requested.replace(
-        " mcg",
-        " ug"
-    )
+    requested = normalize_strength(requested_strength)
+    candidate = normalize_strength(candidate_name)
 
-    candidate = candidate.replace(
-        " mcg",
-        " ug"
-    )
+    if not requested:
+        return False
 
-    return requested in candidate
+    # Match complete strength tokens, not substrings: 5 mg must not match
+    # 15 mg or 50 mg. Trailing dosage-form text remains permitted.
+    return re.search(
+        r"(?<![a-z0-9])" + re.escape(requested) + r"(?![a-z0-9])",
+        candidate,
+    ) is not None
 
 
 # ============================================================
