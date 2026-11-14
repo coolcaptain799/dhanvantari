@@ -79,7 +79,9 @@ SOURCE_REGISTRY = {
 
 KNOWN_STATUSES = {
     "success", "not_found", "no_evidence", "not_applicable", "ambiguous",
-    "error", "unknown", "not_assessed", "partial", "retrieval_incomplete",
+    "error", "source_error", "retrieval_error", "timeout", "unknown",
+    "not_assessed", "partial", "partial_success", "partially_assessed",
+    "retrieval_incomplete",
 }
 
 
@@ -107,19 +109,25 @@ def build_source_integration_report(source_results: Any) -> dict[str, Any]:
             "provider": registry.get("provider", name),
             "status": status,
             "source_url": item.get("source_url"),
+            "source_base_url": registry.get("base_url"),
             "message": item.get("message"),
             "role": registry.get("role", "unregistered_source"),
             "depends_on": list(registry.get("depends_on", [])),
+            "limitations": list(registry.get("limitations", [])),
         })
 
     total = len(observed)
     retrieved = counts["success"]
+    failed = sum(counts[key] for key in ("error", "source_error", "retrieval_error", "timeout"))
+    partial = sum(counts[key] for key in ("partial", "partial_success", "partially_assessed", "retrieval_incomplete"))
     return {
         "schema_version": "1.0",
         "status": "assessed" if total else "not_assessed",
         "source_count": total,
         "retrieved_count": retrieved,
-        "error_count": counts["error"],
+        "error_count": failed,
+        "failed_count": failed,
+        "partial_count": partial,
         "ambiguous_count": counts["ambiguous"],
         "not_assessed_count": counts["not_assessed"],
         "status_counts": counts,
