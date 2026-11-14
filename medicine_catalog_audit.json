@@ -1,0 +1,50 @@
+{
+  "audit_type": "read_only_profile_inventory",
+  "scope": "root-level profile JSON files and SQLite medicine_profiles table",
+  "profile_count": 2,
+  "valid_profile_count": 2,
+  "invalid_profile_count": 0,
+  "profiles": [
+    {
+      "source": "acetaminophen_live_profile.json",
+      "name": "acetaminophen",
+      "profile_type": "active_ingredient",
+      "rxnorm_id": "161",
+      "valid": true,
+      "issues": [],
+      "admet_status": "not_assessed",
+      "special_population_unassessed": [
+        "pregnancy",
+        "lactation",
+        "pediatric",
+        "geriatric",
+        "renal",
+        "hepatic"
+      ]
+    },
+    {
+      "source": "database:5c07e1dc-37d8-4e87-84ea-c94109ad2e93",
+      "name": "ibuprofen",
+      "profile_type": "active_ingredient",
+      "rxnorm_id": "5640",
+      "valid": true,
+      "issues": [],
+      "admet_status": "not_assessed",
+      "special_population_unassessed": [
+        "pregnancy",
+        "lactation",
+        "pediatric",
+        "geriatric",
+        "renal",
+        "hepatic"
+      ]
+    }
+  ],
+  "duplicate_type_scoped_rxnorm_ids": [],
+  "source_errors": [],
+  "limitations": [
+    "This inventory is not proof of the full dynamically resolvable medicine catalogue.",
+    "Missing or null scientific fields are reported as unknown, never inferred as negative or safe.",
+    "Structural validity does not establish clinical correctness."
+  ]
+}

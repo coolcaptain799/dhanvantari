@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>Dhanvantari | Medication Understanding</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Dhanvantari home"><span class="brand-mark">D</span><span>DHANVANTARI</span></a>
+    <span class="top-note">Medication Understanding &amp; Safety Tutor</span>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">EVIDENCE-LED MEDICINE EXPLORER</p>
+      <h1>Understand the medicine.<br><span>Understand the evidence.</span></h1>
+      <p class="intro">Explore medicine identity, pharmacology, pharmacokinetics, safety information, and the sources behind each finding.</p>
+      <form id="search-form" class="search-form">
+        <label class="sr-only" for="medicine-query">Medicine name</label>
+        <input id="medicine-query" name="q" maxlength="160" placeholder="Search a medicine (e.g., acetaminophen)" autocomplete="off" required>
+        <button id="search-button" type="submit">Explore medicine <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="search-hint">Use a generic name, brand name, or specific product name.</p>
+    </section>
+
+    <section id="notice" class="notice" role="status" aria-live="polite" hidden></section>
+    <section id="results" class="results" hidden>
+      <div class="result-heading"><div><p class="eyebrow">MEDICINE RECORD</p><h2 id="medicine-title">—</h2><p id="medicine-subtitle" class="muted"></p></div><span id="identity-status" class="status-pill">—</span></div>
+      <div class="overview-grid">
+        <article class="panel"><h3>Identity</h3><dl id="identity-list"></dl></article>
+        <article class="panel"><h3>Classification</h3><dl id="classification-list"></dl></article>
+      </div>
+      <div class="overview-grid">
+        <article class="panel"><h3>Interactive molecular structure</h3><div id="molecule-viewer" class="molecule-viewer" role="img" aria-label="Interactive molecular structure viewer"></div><p id="molecule-viewer-status" class="muted small">A verified PubChem structure will appear here when available.</p><p id="molecule-smiles" class="molecule-smiles"></p></article>
+        <article class="panel"><h3>Unified intelligence coverage</h3><p class="muted small">Coverage indicates which profile domains contain returned data; it is not a clinical quality score.</p><div id="unified-profile-summary" class="coverage-grid"></div></article>
+      </div>
+      <div class="overview-grid">
+        <article class="panel"><h3>Pharmacokinetics · ADME</h3><div id="adme-content" class="stack"></div></article>
+        <article class="panel"><h3>Mechanism of action</h3><p id="moa-content" class="body-copy">No mechanism information available.</p></article>
+      </div>
+      <article class="panel"><h3>Source retrieval status</h3><div id="source-list" class="source-list"></div></article>
+      <article class="panel" id="clinical-safety-panel"><h3>Clinical safety evidence</h3><p class="muted small">Regulatory-label warnings, contraindications, adverse reactions and special-population statements. Missing sections are not evidence of safety.</p><div id="clinical-safety-content" class="stack"></div></article>
+      <article class="panel" id="clinical-dosing-panel"><h3>Clinical dosing and special-population evidence</h3><p class="muted small">Label-derived dose, route, frequency and population statements are displayed as evidence, not as a patient-specific prescription.</p><div id="clinical-dosing-content" class="stack"></div></article>
+      <article class="panel" id="ddi-check-panel">
+        <h3>Pairwise drug-interaction evidence check</h3>
+        <p class="muted small">Enter two medicines to retrieve identity-gated regulatory interaction evidence. A missing finding does not prove that the combination is safe.</p>
+        <form id="ddi-check-form" class="search-form" style="margin-top:12px">
+          <label class="sr-only" for="ddi-perpetrator">First medicine</label>
+          <input id="ddi-perpetrator" maxlength="160" placeholder="First medicine" autocomplete="off" required>
+          <label class="sr-only" for="ddi-affected">Second medicine</label>
+          <input id="ddi-affected" maxlength="160" placeholder="Second medicine" autocomplete="off" required>
+          <button id="ddi-check-button" type="submit">Check pair</button>
+        </form>
+        <div id="ddi-check-result" class="stack" aria-live="polite"></div>
+      </article>
+      <article class="panel"><h3>Evidence and provenance</h3><p class="muted small">Open the record to inspect the structured evidence returned by the engine. A missing result is not evidence that a medicine has no effect or risk.</p><details><summary>View complete structured medicine record</summary><pre id="raw-record"></pre></details></article>
+    </section>
+    <footer><p>Educational and research support only. This interface does not replace a qualified healthcare professional, approved prescribing information, or patient-specific clinical judgment.</p><p class="footer-mark">DHANVANTARI · LOCAL DEVELOPMENT BUILD</p></footer>
+  </main>
+  <script src="https://3Dmol.org/build/3Dmol-min.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

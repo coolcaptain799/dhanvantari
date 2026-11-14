@@ -1,0 +1,533 @@
+(() => {
+  const form = document.getElementById('search-form');
+  const input = document.getElementById('medicine-query');
+  const button = document.getElementById('search-button');
+  const notice = document.getElementById('notice');
+  const results = document.getElementById('results');
+  const $ = (id) => document.getElementById(id);
+
+  function setNotice(message, isError = true) {
+    notice.textContent = message;
+    notice.hidden = !message;
+    notice.style.background = isError ? '#fff4e5' : '#e8f5ee';
+    notice.style.color = isError ? '#744b0c' : '#176b45';
+  }
+
+  function addDefinitionRows(target, pairs) {
+    target.replaceChildren();
+    for (const [label, value] of pairs) {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value == null || value === '' ? 'Not reported' : String(value);
+      target.append(dt, dd);
+    }
+  }
+
+  function appendTextElement(parent, tagName, text, className) {
+    const element = document.createElement(tagName);
+    element.textContent = text == null || text === '' ? 'Not reported' : String(text);
+    if (className) element.className = className;
+    parent.append(element);
+    return element;
+  }
+
+  function formatNumber(value, digits = 3) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 'Not reported';
+    return String(Number(value.toFixed(digits)));
+  }
+
+  // Render structured API values as readable text; never leak JavaScript's
+  // default '[object Object]' representation into the scientific profile.
+  function formatDisplayValue(value) {
+    if (value == null || value === '') return 'Not reported';
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+    if (Array.isArray(value)) {
+      const parts = value.map(formatDisplayValue).filter((part) => part !== 'Not reported');
+      return parts.length ? parts.join('; ') : 'Not reported';
+    }
+    if (typeof value === 'object') {
+      const preferredKeys = ['code', 'atc_code', 'name', 'title', 'description', 'classification', 'ddd', 'value', 'unit', 'route', 'dosage_form'];
+      const parts = [];
+      for (const key of preferredKeys) {
+        if (value[key] != null && value[key] !== '') {
+          const label = key.replaceAll('_', ' ');
+          const formatted = formatDisplayValue(value[key]);
+          if (formatted !== 'Not reported') parts.push(`${label}: ${formatted}`);
+        }
+      }
+      if (!parts.length) {
+        for (const [key, item] of Object.entries(value)) {
+          if (item == null || item === '' || typeof item === 'object') continue;
+          parts.push(`${key.replaceAll('_', ' ')}: ${String(item)}`);
+        }
+      }
+      return parts.join(' · ') || 'Not reported';
+    }
+    return 'Not reported';
+  }
+
+  function formatReference(observation) {
+    const parts = [];
+    if (observation.reference_raw) parts.push(`Reference: ${observation.reference_raw}`);
+    if (observation.source_doi) parts.push(`DOI: ${observation.source_doi}`);
+    if (observation.source) parts.push(`Source: ${observation.source}`);
+    if (observation.dataset) parts.push(`Dataset: ${observation.dataset}`);
+    return parts.join(' · ') || 'Source reference not supplied';
+  }
+
+  function renderLogD(record) {
+    const properties = record.physicochemical_properties || {};
+    const observations = Array.isArray(properties.logd) ? properties.logd : [];
+    const interpretation = properties.logd_interpretation || null;
+
+    // Create the panel dynamically so this integration does not require an
+    // HTML-template or API-contract change.
+    let panel = $('logd-panel');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'logd-panel';
+      panel.setAttribute('aria-labelledby', 'logd-heading');
+      panel.style.cssText = 'margin-top:24px;padding:20px;border:1px solid #d9e2ec;border-radius:14px;background:#fff;';
+      const anchor = $('raw-record')?.parentElement || results;
+      anchor.append(panel);
+    }
+    panel.replaceChildren();
+
+    appendTextElement(panel, 'h2', 'Physicochemical intelligence: LogD', '');
+    const heading = panel.lastElementChild;
+    heading.id = 'logd-heading';
+    heading.style.cssText = 'margin:0 0 8px;font-size:1.2rem;';
+
+    appendTextElement(
+      panel,
+      'p',
+      'LogD is a pH-dependent distribution coefficient. Experimental observations are shown separately from calculated descriptors such as XLogP.',
+      ''
+    ).style.cssText = 'margin:0 0 14px;color:#52606d;line-height:1.5;';
+
+    const xlogp = properties.xlogp;
+    const legacyLogp = properties.logp;
+    const descriptorRow = document.createElement('div');
+    descriptorRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;';
+    const descriptor = document.createElement('div');
+    descriptor.style.cssText = 'padding:10px 12px;background:#f1f5f9;border-radius:9px;min-width:150px;';
+    appendTextElement(descriptor, 'strong', 'Calculated XLogP', '');
+    appendTextElement(descriptor, 'div', xlogp == null ? 'Not reported' : formatNumber(xlogp), '');
+    descriptorRow.append(descriptor);
+
+    if (legacyLogp != null && legacyLogp !== xlogp) {
+      const legacy = document.createElement('div');
+      legacy.style.cssText = 'padding:10px 12px;background:#f8fafc;border-radius:9px;min-width:150px;';
+      appendTextElement(legacy, 'strong', 'Legacy LogP field', '');
+      appendTextElement(legacy, 'div', formatNumber(legacyLogp), '');
+      descriptorRow.append(legacy);
+    }
+    panel.append(descriptorRow);
+
+    appendTextElement(panel, 'h3', `Experimental LogD observations (${observations.length})`, '');
+    panel.lastElementChild.style.cssText = 'margin:12px 0 8px;font-size:1rem;';
+
+    if (!observations.length) {
+      appendTextElement(panel, 'p', 'No matching experimental LogD observations were attached to this medicine. This means no observation was available through the current matching pipeline; it does not establish that LogD data do not exist.', '');
+    } else {
+      const list = document.createElement('div');
+      list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;';
+      observations.forEach((observation, index) => {
+        const card = document.createElement('article');
+        card.style.cssText = 'padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fbfdff;';
+        const value = formatNumber(observation.value);
+        appendTextElement(card, 'strong', `LogD ${value}`, '');
+        appendTextElement(card, 'div', `pH: ${formatNumber(observation.pH, 2)}`, '');
+        appendTextElement(card, 'div', `Method: ${observation.method_type || 'Not specified'}`, '');
+        appendTextElement(card, 'div', `Chemical-form label: ${observation.source_type || 'Not specified'}`, '');
+        appendTextElement(card, 'div', `Evidence: ${observation.evidence_type || 'Not specified'}`, '');
+        if (observation.quality_status === 'review_required') {
+          const flag = appendTextElement(card, 'div', 'Review required — retain as reported', '');
+          flag.style.cssText = 'margin-top:6px;color:#9a5b00;font-weight:600;';
+        }
+        appendTextElement(card, 'small', formatReference(observation), '');
+        card.lastElementChild.style.cssText = 'display:block;margin-top:8px;color:#64748b;overflow-wrap:anywhere;';
+        card.setAttribute('aria-label', `LogD observation ${index + 1}`);
+        list.append(card);
+      });
+      panel.append(list);
+    }
+
+    appendTextElement(panel, 'h3', 'Interpretation and comparison', '');
+    panel.lastElementChild.style.cssText = 'margin:18px 0 8px;font-size:1rem;';
+
+    if (!interpretation || typeof interpretation !== 'object') {
+      appendTextElement(panel, 'p', 'No LogD interpretation was returned by the medicine record.', '');
+      return;
+    }
+
+    const summary = interpretation.summary || {};
+    const summaryLine = [
+      `Observations: ${summary.observation_count ?? observations.length}`,
+      `Comparison groups: ${summary.comparison_group_count ?? 0}`,
+      `Conflicting groups: ${summary.conflicting_group_count ?? 0}`,
+      `Review-required observations: ${summary.review_required_observation_count ?? 0}`
+    ].join(' · ');
+    appendTextElement(panel, 'p', summaryLine, '');
+    panel.lastElementChild.style.cssText = 'color:#334155;line-height:1.5;';
+
+    if (interpretation.status === 'no_observations' || !Array.isArray(interpretation.groups) || !interpretation.groups.length) {
+      appendTextElement(panel, 'p', 'There are currently no observations to compare.', '');
+    } else {
+      interpretation.groups.forEach((group, index) => {
+        const card = document.createElement('article');
+        card.style.cssText = 'margin-top:10px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;';
+        appendTextElement(card, 'strong', `Comparison group ${index + 1}: ${group.conflict_status === 'conflicting_values' ? 'Conflicting recorded values' : 'No conflict detected'}`, '');
+        appendTextElement(card, 'div', `pH ${formatNumber(group.pH, 2)} · Method: ${group.method_type || 'unspecified'} · Form: ${group.source_type || 'unspecified'} · Evidence: ${group.evidence_type || 'unspecified'}`, '');
+        appendTextElement(card, 'div', `Recorded distinct LogD values: ${Array.isArray(group.recorded_values) ? group.recorded_values.map((value) => formatNumber(value)).join(', ') : 'Not available'}`, '');
+        appendTextElement(card, 'p', group.interpretation_note || '', '');
+        card.lastElementChild.style.cssText = 'margin:6px 0 0;color:#52606d;line-height:1.45;';
+        panel.append(card);
+      });
+    }
+
+    if (Array.isArray(interpretation.limitations) && interpretation.limitations.length) {
+      appendTextElement(panel, 'h3', 'Interpretation limitations', '');
+      panel.lastElementChild.style.cssText = 'margin:16px 0 6px;font-size:1rem;';
+      const limitations = document.createElement('ul');
+      for (const limitation of interpretation.limitations) {
+        appendTextElement(limitations, 'li', limitation, '');
+      }
+      panel.append(limitations);
+    }
+
+    const provenance = document.createElement('p');
+    provenance.textContent = `Interpretation schema version: ${interpretation.schema_version || 'Not specified'}. Conflicts are reported, not resolved; no average or preferred value is calculated.`;
+    provenance.style.cssText = 'margin:12px 0 0;color:#64748b;font-size:.9rem;line-height:1.45;';
+    panel.append(provenance);
+  }
+
+  function renderEvidenceRecords(target, intelligence, domainLabels, kind) {
+    target.replaceChildren();
+    if (!intelligence || typeof intelligence !== 'object') {
+      appendTextElement(target, 'p', 'Evidence was not returned by the current profile.', 'muted small');
+      return;
+    }
+    const status = intelligence.status || 'not_assessed';
+    const records = Array.isArray(intelligence.records) ? intelligence.records : [];
+    appendTextElement(target, 'p', `Retrieval status: ${status} · Records: ${Number(intelligence.record_count || records.length)}`, 'muted small');
+    if (!records.length) {
+      appendTextElement(target, 'p', kind === 'safety'
+        ? 'No safety records were returned from the retrieved labels. This is not a negative safety finding.'
+        : 'No matching dosing-label records were returned. This is not a dosing recommendation.', 'muted small');
+      return;
+    }
+
+    // Normalize equivalent headings (including pregnancy/lactation aliases)
+    // and group records under one topic. Exact duplicate text is shown once,
+    // while every distinct source/provenance record remains visible.
+    const groups = new Map();
+    const normalizeTopic = (record) => {
+      const raw = String(record.domain || record.section || 'clinical_evidence').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const aliases = {
+        pregnancy_dosing: 'pregnancy', pregnancy_and_lactation: 'pregnancy_lactation',
+        lactation_dosing: 'lactation', breast_feeding: 'lactation', breastfeeding: 'lactation',
+        dosage: 'dosage_and_administration', dose_and_administration: 'dosage_and_administration',
+        warnings: 'warnings_and_precautions', adverse_effects: 'adverse_reactions'
+      };
+      return aliases[raw] || raw;
+    };
+    for (const record of records) {
+      if (!record || typeof record !== 'object') continue;
+      const key = normalizeTopic(record);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(record);
+    }
+
+    for (const [topic, topicRecords] of groups) {
+      const title = domainLabels[topic] || topic.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+      const section = document.createElement('section');
+      section.className = 'evidence-topic';
+      appendTextElement(section, 'h4', title, 'evidence-topic-title');
+      const seenText = new Map();
+      for (const record of topicRecords) {
+        const text = String(record.text || 'No source text supplied.').trim();
+        const fingerprint = text.toLowerCase().replace(/\s+/g, ' ');
+        if (!seenText.has(fingerprint)) seenText.set(fingerprint, { text, records: [] });
+        seenText.get(fingerprint).records.push(record);
+      }
+      for (const item of seenText.values()) {
+        const card = document.createElement('article');
+        card.className = 'evidence-card';
+        appendTextElement(card, 'p', item.text, 'body-copy');
+        if (item.records.length > 1) {
+          appendTextElement(card, 'small', `Same statement retrieved from ${item.records.length} source records; provenance retained below.`, 'muted small');
+        }
+        for (const record of item.records) {
+          const provenance = record.provenance || {};
+          const scope = record.scope || {};
+          const provenanceParts = [
+            record.source || 'Unknown source',
+            record.section ? `Section: ${record.section}` : null,
+            provenance.label_set_id ? `Label set: ${provenance.label_set_id}` : null,
+            provenance.label_id ? `Label ID: ${provenance.label_id}` : null,
+            provenance.label_version ? `Version: ${provenance.label_version}` : null,
+            provenance.effective_date ? `Effective: ${provenance.effective_date}` : null,
+            scope.route ? `Route: ${Array.isArray(scope.route) ? scope.route.join(', ') : scope.route}` : null,
+            scope.product_title ? `Product: ${scope.product_title}` : null
+          ].filter(Boolean);
+          appendTextElement(card, 'small', provenanceParts.join(' · '), 'muted small evidence-provenance');
+          if (kind === 'dosing') {
+            const features = record.extracted_features || {};
+            const featureParts = [
+              Array.isArray(features.dose_quantity_tokens) && features.dose_quantity_tokens.length ? `Dose tokens: ${features.dose_quantity_tokens.join(', ')}` : null,
+              Array.isArray(features.routes_mentioned) && features.routes_mentioned.length ? `Routes: ${features.routes_mentioned.join(', ')}` : null,
+              features.frequency_language_present ? 'Frequency language present' : null,
+              features.duration_language_present ? 'Duration language present' : null,
+              features.maximum_dose_language_present ? 'Maximum-dose language present' : null
+            ].filter(Boolean);
+            if (featureParts.length) appendTextElement(card, 'small', featureParts.join(' · '), 'muted small evidence-provenance');
+          }
+        }
+        section.append(card);
+      }
+      target.append(section);
+    }
+  }
+
+  function renderClinicalSafetyAndDosing(record) {
+    const safety = record.safety || {};
+    const safetyLabels = {
+      boxed_warning: 'Boxed warning', contraindications: 'Contraindications', do_not_use: 'Do not use',
+      warnings_and_precautions: 'Warnings and precautions', adverse_reactions: 'Adverse reactions',
+      pregnancy: 'Pregnancy', pregnancy_lactation: 'Pregnancy and lactation', lactation: 'Lactation', pediatric: 'Pediatric use',
+      geriatric: 'Geriatric use', renal: 'Renal impairment', hepatic: 'Hepatic impairment', overdose: 'Overdose'
+    };
+    const dosingLabels = {
+      dosage_and_administration: 'Dosage and administration', dosage_forms_and_strengths: 'Dosage forms and strengths',
+      renal_dosing: 'Renal dosing', hepatic_dosing: 'Hepatic dosing', pediatric_dosing: 'Pediatric dosing',
+      geriatric_dosing: 'Geriatric dosing', pregnancy_dosing: 'Pregnancy', lactation_dosing: 'Lactation'
+    };
+    renderEvidenceRecords($('clinical-safety-content'), safety.clinical_safety_intelligence, safetyLabels, 'safety');
+    renderEvidenceRecords($('clinical-dosing-content'), safety.clinical_dosing_intelligence, dosingLabels, 'dosing');
+  }
+
+  function renderDdiResult(payload) {
+    const target = $('ddi-check-result');
+    target.replaceChildren();
+    if (!payload || typeof payload !== 'object') return;
+    const summary = payload.clinical_evidence_reconciliation || {};
+    const conclusion = summary.pairwise_conclusion || summary.status || payload.identity_status || payload.status || 'not_assessed';
+    appendTextElement(target, 'strong', `Assessment: ${conclusion}`, '');
+    appendTextElement(target, 'p', `Identity status: ${payload.identity_status || 'not assessed'} · Structural identity verified: ${payload.structural_identity_verified === true ? 'Yes' : 'No / inconclusive'}`, 'muted small');
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.textContent = 'Interpretation is limited to retrieved, identity-attributed evidence. No severity score or patient-specific risk prediction is implied.';
+    target.append(note);
+    const details = document.createElement('details');
+    const summaryNode = document.createElement('summary');
+    summaryNode.textContent = 'View complete pairwise evidence and source provenance';
+    const pre = document.createElement('pre');
+    pre.textContent = JSON.stringify(payload, null, 2);
+    details.append(summaryNode, pre);
+    target.append(details);
+  }
+
+  function installDdiChecker() {
+    const form = $('ddi-check-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const perpetrator = $('ddi-perpetrator').value.trim();
+      const affected = $('ddi-affected').value.trim();
+      if (!perpetrator || !affected) return;
+      const button = $('ddi-check-button');
+      button.disabled = true;
+      button.textContent = 'Checking…';
+      $('ddi-check-result').replaceChildren();
+      try {
+        const response = await fetch('/api/ddi/identity-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ perpetrator_drug: perpetrator, affected_drug: affected })
+        });
+        const payload = await response.json();
+        if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Pairwise interaction assessment failed.');
+        renderDdiResult(payload);
+      } catch (error) {
+        appendTextElement($('ddi-check-result'), 'p', error.message || 'Unable to assess this medicine pair.', '');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Check pair';
+      }
+    });
+  }
+
+  function renderUnifiedProfileSummary(summary) {
+    const target = $('unified-profile-summary');
+    if (!target) return;
+    target.replaceChildren();
+    const domains = summary && summary.domains && typeof summary.domains === 'object'
+      ? summary.domains : {};
+    const labels = {
+      identity: 'Identity', molecular_chemistry: 'Molecular chemistry',
+      physicochemical: 'Physicochemical', physical_properties: 'Physical properties',
+      admet: 'ADMET', pharmacokinetics: 'Pharmacokinetics',
+      pharmacodynamics: 'Pharmacodynamics', clinical_safety: 'Clinical safety',
+      clinical_dosing: 'Clinical dosing', interactions: 'Interactions',
+      special_populations: 'Special populations', evidence_provenance: 'Evidence provenance'
+    };
+    for (const [key, label] of Object.entries(labels)) {
+      const domain = domains[key] || {};
+      const item = document.createElement('div');
+      item.className = 'coverage-item';
+      const name = document.createElement('strong');
+      name.textContent = label;
+      const status = document.createElement('span');
+      status.textContent = domain.status === 'available' ? 'Data available' : 'Not reported';
+      status.className = domain.status === 'available' ? 'success' : 'muted';
+      item.append(name, status);
+      target.append(item);
+    }
+    const note = document.createElement('p');
+    note.className = 'muted small coverage-note';
+    note.textContent = `Sources returned: ${Number(summary?.source_count || 0)} · Domains with data: ${Number(summary?.available_domain_count || 0)} of ${Number(summary?.domain_count || 0)}. Missing data is not a negative finding.`;
+    target.append(note);
+  }
+
+  function renderMolecularStructure(record) {
+    const host = $('molecule-viewer');
+    const status = $('molecule-viewer-status');
+    const smiles = $('molecule-smiles');
+    if (!host || !status || !smiles) return;
+    host.replaceChildren();
+    smiles.textContent = '';
+    const chemistry = record?.chemistry || {};
+    const structure = chemistry.chemical_structure || {};
+    const sdf = typeof structure.record === 'string' ? structure.record : '';
+    const validSdf = sdf.trim().endsWith('$$$$');
+    const dimensionality = structure.dimensionality || chemistry.structure_dimensionality || 'unknown';
+    if (!validSdf) {
+      status.textContent = 'No valid structure record was returned for this medicine.';
+      smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
+      return;
+    }
+    if (!window.$3Dmol || typeof window.$3Dmol.createViewer !== 'function') {
+      status.textContent = `Structure data available (${dimensionality.toUpperCase()}), but the interactive viewer library could not be loaded.`;
+      smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
+      return;
+    }
+    try {
+      const viewer = window.$3Dmol.createViewer(host, { backgroundColor: 'white' });
+      viewer.addModel(sdf, 'sdf');
+      viewer.setStyle({}, { stick: { radius: 0.18 }, sphere: { scale: 0.24 } });
+      viewer.zoomTo();
+      viewer.render();
+      if (typeof viewer.resize === 'function') {
+        window.addEventListener('resize', () => viewer.resize(), { passive: true });
+      }
+      status.textContent = `PubChem structure · ${dimensionality.toUpperCase()} coordinates · ${structure.source || chemistry.structure_source || 'source not stated'}${structure.fallback_used ? ' · 2D fallback' : ''}`;
+      smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
+    } catch (_error) {
+      status.textContent = 'The structure was retrieved, but the viewer could not render it.';
+      smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
+    }
+  }
+
+  function showRecord(record, query) {
+    const identity = record.identity || {};
+    const classification = record.classification || {};
+    const pharmacology = record.pharmacology || {};
+    const pk = pharmacology.pharmacokinetics || {};
+    const evidence = record.evidence || {};
+
+    $('medicine-title').textContent = identity.preferred_name || identity.generic_name || query;
+    $('medicine-subtitle').textContent = identity.product_name || `Search: ${query}`;
+    $('identity-status').textContent = identity.rxnorm_id ? `RxCUI ${identity.rxnorm_id}` : 'Identity not confirmed';
+    addDefinitionRows($('identity-list'), [
+      ['Generic name', identity.generic_name], ['Preferred name', identity.preferred_name],
+      ['Strength', identity.strength], ['Dosage form', identity.dosage_form], ['Route', identity.route]
+    ]);
+    addDefinitionRows($('classification-list'), [
+      ['Therapeutic class', formatDisplayValue(classification.therapeutic_class)],
+      ['ATC code', formatDisplayValue(classification.atc_code)], ['ATC classification', formatDisplayValue(classification.atc_classification)], ['WHO DDD', formatDisplayValue(classification.who_ddd)]
+    ]);
+
+    const adme = [
+      ['Absorption', pk.absorption], ['Distribution', pk.distribution],
+      ['Metabolism', pk.metabolism], ['Excretion', pk.excretion]
+    ];
+    const admeTarget = $('adme-content');
+    admeTarget.replaceChildren();
+    for (const [name, section] of adme) {
+      const item = document.createElement('div');
+      item.className = 'adme-item';
+      const title = document.createElement('strong');
+      const value = document.createElement('span');
+      title.textContent = name;
+      value.textContent = summarizeSection(section);
+      item.append(title, value);
+      admeTarget.append(item);
+    }
+
+    const moa = pharmacology.mechanism_of_action || {};
+    $('moa-content').textContent = moa.mechanism_summary || moa.therapeutic_effect || 'No mechanism information available.';
+
+    const sourceTarget = $('source-list');
+    sourceTarget.replaceChildren();
+    const sources = Array.isArray(evidence.sources) ? evidence.sources : [];
+    for (const source of sources) {
+      const row = document.createElement('div');
+      row.className = 'source';
+      const name = document.createElement('span');
+      const status = document.createElement('b');
+      name.textContent = source.source || 'Unknown source';
+      status.textContent = source.status || 'unknown';
+      status.className = source.status || '';
+      row.append(name, status);
+      sourceTarget.append(row);
+    }
+    if (!sources.length) sourceTarget.textContent = 'No source status was returned.';
+
+    renderUnifiedProfileSummary(record.unified_profile_summary);
+    renderMolecularStructure(record);
+    renderLogD(record);
+    renderClinicalSafetyAndDosing(record);
+
+    $('raw-record').textContent = JSON.stringify(record, null, 2);
+    results.hidden = false;
+    setNotice('Lookup completed. Review source status and evidence provenance before interpreting individual findings.', false);
+  }
+
+  function summarizeSection(section) {
+    if (!section || typeof section !== 'object') return 'Not reported';
+    const preferred = ['bioavailability', 'time_to_peak_concentration', 'plasma_protein_binding', 'volume_of_distribution', 'metabolizing_enzymes', 'metabolic_pathways', 'route_of_elimination', 'renal_excretion', 'fecal_excretion', 'other_information'];
+    const values = [];
+    for (const key of preferred) {
+      const value = section[key];
+      if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) continue;
+      values.push(`${key.replaceAll('_', ' ')}: ${Array.isArray(value) ? value.join('; ') : value}`);
+    }
+    return values.slice(0, 3).join(' · ') || 'No structured findings reported';
+  }
+
+  installDdiChecker();
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const query = input.value.trim();
+    if (!query) return;
+    button.disabled = true;
+    button.textContent = 'Searching…';
+    results.hidden = true;
+    setNotice('Searching scientific sources and assembling the medicine profile. This may take a little longer when providers respond slowly.', false);
+    try {
+      const response = await fetch(`/api/medicine?q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
+      const payload = await response.json();
+      if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Medicine lookup failed.');
+      showRecord(payload.record, query);
+    } catch (error) {
+      setNotice(error.message || 'Unable to complete the medicine lookup.');
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Explore medicine <span aria-hidden="true">→</span>';
+    }
+  });
+})();

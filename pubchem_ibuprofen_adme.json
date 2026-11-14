@@ -1,0 +1,353 @@
+{
+  "Record": {
+    "RecordType": "CID",
+    "RecordNumber": 3672,
+    "RecordTitle": "Ibuprofen, (+-)-",
+    "Section": [
+      {
+        "TOCHeading": "Pharmacology and Biochemistry",
+        "Description": "Pharmacology and biochemistry information related to this compound, including the pharmacodynamics, pharmacokinetics, metabolism, mechanism of action, biological half-life, biochemical reactions, and many others.",
+        "Section": [
+          {
+            "TOCHeading": "Absorption, Distribution and Excretion",
+            "Information": [
+              {
+                "ReferenceNumber": 19,
+                "Name": "Absorption",
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "It is very well absorbed orally and the peak serum concentration can be attained in 1 to 2 hours after extravascular administration. When ibuprofen is administered immediately after a meal there is a slight reduction in the absorption rate but there is no change in the extent of the absorption.   When orally administered, the absorption of ibuprofen in adults is very rapidly done in the upper GI tract. The average Cmax, Tmax and AUC ranges around 20 mcg/ml, 2 h and 70 mcg.h/ml. These parameters can vary depending on the enantiomer form, route, and dose of administration.",
+                      "Markup": [
+                        {
+                          "Start": 138,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 342,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 19,
+                "Name": "Route of Elimination",
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "Ibuprofen is rapidly metabolized and eliminated in the urine thus, this via accounts for more than 90% of the administered dose. It is completely eliminated in 24 hours after the last dose and almost all the administered dose goes through metabolism, representing about 99% of the eliminated dose. The biliary excretion of unchanged drug and active phase II metabolites represents 1% of the administered dose.  In summary, ibuprofen is excreted as metabolites or their conjugates. The elimination of ibuprofen is not impaired by old age or the presence of renal impairment.",
+                      "Markup": [
+                        {
+                          "Start": 0,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/Ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 423,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 500,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 19,
+                "Name": "Volume of Distribution",
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "The apparent volume of distribution of ibuprofen is of 0.1 L/kg.",
+                      "Markup": [
+                        {
+                          "Start": 39,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 19,
+                "Name": "Clearance",
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "The clearance rate ranges between 3-13 L/h depending on the route of administration, enantiomer type and dosage."
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 83,
+                "Description": "PEER REVIEWED",
+                "Reference": [
+                  "Hardman, J.G., L.E. Limbird, P.B. Molinoff, R.W. Ruddon, A.G. Goodman (eds.). Goodman and Gilman's The Pharmacological Basis of Therapeutics. 9th ed. New York, NY: McGraw-Hill, 1996., p. 712"
+                ],
+                "ExtendedReference": [
+                  {
+                    "Citation": "Hardman, J.G., L.E. Limbird, P.B. Molinoff, R.W. Ruddon, A.G. Goodman (eds.). Goodman and Gilman's The Pharmacological Basis of Therapeutics. 9th ed. New York, NY: McGraw-Hill, 1996., p. 712",
+                    "Matched": {
+                      "PCLID": 900106282,
+                      "Citation": "Hardman, J.G., L.E. Limbird, P.B. Molinoff, R.W. Ruddon, A.G. Goodman (eds.). Goodman and Gilman's The Pharmacological Basis of Therapeutics. 9th ed. New York, NY: McGraw-Hill, 1996., p. 712"
+                    }
+                  }
+                ],
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "Ibuprofen is rapidly absorbed after oral admin, & peak concns in plasma are observed after 15-30 min. The half-life in plasma is about 2 hr. Ibuprofen is extensively (99%) bound to plasma proteins, but the drug occupies only a fraction of the total drug-binding sites at usual concns. Ibuprofen passes slowly into the synovial spaces & may remain there in higher concn as the concns in plasma decline. In experimental animals, ibuprofen & its metabolites pass easily across the placenta. The excretion of ibuprofen is rapid & complete. More than 90% of an ingested dose is excreted in the urine as metabolites or their conjugates.",
+                      "Markup": [
+                        {
+                          "Start": 0,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/Ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 141,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/Ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 285,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/Ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 427,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 505,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 83,
+                "Description": "PEER REVIEWED",
+                "Reference": [
+                  "The Chemical Society. Foreign Compound Metabolism in Mammals. Volume 1: A Review of the Literature Published Between 1960 and 1969. London: The Chemical Society, 1970., p. 47"
+                ],
+                "ExtendedReference": [
+                  {
+                    "Citation": "The Chemical Society. Foreign Compound Metabolism in Mammals. Volume 1: A Review of the Literature Published Between 1960 and 1969. London: The Chemical Society, 1970., p. 47",
+                    "Matched": {
+                      "PCLID": 900009494,
+                      "Citation": "The Chemical Society. Foreign Compound Metabolism in Mammals. Volume 1: A Review of the Literature Published Between 1960 and 1969. London: The Chemical Society, 1970., p. 47"
+                    }
+                  }
+                ],
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "ENTERO-HEPATIC CIRCULATION OF (14)C-IBUPROFEN & ITS METABOLITES MAY HAVE OCCURRED IN DOGS RECEIVING REPEATED ORAL DOSES ... SINCE LEVELS IN BILE ... WERE 40-FOLD THOSE IN PLASMA.",
+                      "Markup": [
+                        {
+                          "Start": 36,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/IBUPROFEN",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 83,
+                "Description": "PEER REVIEWED",
+                "Reference": [
+                  "COLLIER PS ET AL; BR J CLIN PHARMACOL 5(JUNE) 528 (1978)"
+                ],
+                "ExtendedReference": [
+                  {
+                    "Citation": "COLLIER PS ET AL; BR J CLIN PHARMACOL 5(JUNE) 528 (1978)",
+                    "Matched": {
+                      "PCLID": 900028474,
+                      "Citation": "COLLIER PS ET AL; BR J CLIN PHARMACOL 5(JUNE) 528 (1978)"
+                    }
+                  }
+                ],
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "AFTER ORAL DOSES OF 400 MG IBUPROFEN, SERIAL BLOOD SAMPLES WERE TAKEN (5 MALE VOLUNTEERS, 4 ARTHRITIC PATIENT). EVIDENCE SHOWED 2 COMPARTMENT MODEL: NO EVIDENCE SHOWN OF DRUG ACCUM IN PERIPHERAL COMPARTMENT.",
+                      "Markup": [
+                        {
+                          "Start": 27,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/IBUPROFEN",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 83,
+                "Description": "PEER REVIEWED",
+                "Reference": [
+                  "Avgerinos A et al; Int J Pharm 68 (Feb 1): 97-103 (1991)"
+                ],
+                "ExtendedReference": [
+                  {
+                    "Citation": "Avgerinos A et al; Int J Pharm 68 (Feb 1): 97-103 (1991)",
+                    "Matched": {
+                      "PCLID": 673599642,
+                      "Citation": "Avgerinos A, Noormohammadi A, Hutt AJ. Disposition of ibuprofen enantiomers following the oral administration of a novel controlled release formulation to healthy volunteers. International Journal of Pharmaceutics. 1991 Feb;68(1-3):97–103. doi: 10.1016/0378-5173(91)90131-7.",
+                      "DOI": "10.1016/0378-5173(91)90131-7"
+                    }
+                  }
+                ],
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "The enantiomeric composition of ibuprofen in plasma was investigated following oral administration of 200 mg of the racemic drug in a conventional tablet or 300 mg in a novel controlled release pellet formulation to 4 healthy volunteers, aged 24 to 37 yr, in a randomized, crossover study. The plasma concentration time profiles suggest that drug release from the controlled release preparation was suitably modified and that the fluctuation between the peaks and troughs observed following a conventional tablet formulation were reduced. The plasma concentrations of (+)-ibuprofen (S-ibuprofen) were greater than those of (-)-ibuprofen (R-ibuprofen) following either formulation, and the enantiomeric plasma ratio (S/R) was reduced, both in magnitude and variability, following the controlled release preparation. The proportion of the total area under the plasma concentration time curves, due to (S)-ibuprofen, were slightly reduced following the controlled release formulation compared to the tablet formulation. The importance of a consideration of stereochemistry in bioequivalence studies of chiral drugs is discussed.",
+                      "Markup": [
+                        {
+                          "Start": 32,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        },
+                        {
+                          "Start": 568,
+                          "Length": 13,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/%28%2B%29-ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-39912"
+                        },
+                        {
+                          "Start": 583,
+                          "Length": 11,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/S-ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-39912"
+                        },
+                        {
+                          "Start": 623,
+                          "Length": 13,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/%28-%29-ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-114864"
+                        },
+                        {
+                          "Start": 638,
+                          "Length": 11,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/R-ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-114864"
+                        },
+                        {
+                          "Start": 899,
+                          "Length": 13,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/%28S%29-ibuprofen",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-6919043"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "ReferenceNumber": 83,
+                "Description": "PEER REVIEWED",
+                "Value": {
+                  "StringWithMarkup": [
+                    {
+                      "String": "For more Absorption, Distribution and Excretion (Complete) data for IBUPROFEN (11 total), please visit the HSDB record page.",
+                      "Markup": [
+                        {
+                          "Start": 107,
+                          "Length": 16,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/3099#section=Absorption-Distribution-and-Excretion-(Complete)"
+                        },
+                        {
+                          "Start": 68,
+                          "Length": 9,
+                          "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/IBUPROFEN",
+                          "Type": "PubChem Internal Link",
+                          "Extra": "CID-3672"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Reference": [
+      {
+        "ReferenceNumber": 19,
+        "SourceName": "DrugBank",
+        "SourceID": "DB01050",
+        "Name": "Ibuprofen",
+        "Description": "The DrugBank database is a unique bioinformatics and cheminformatics resource that combines detailed drug (i.e. chemical, pharmacological and pharmaceutical) data with comprehensive drug target (i.e. sequence, structure, and pathway) information.",
+        "URL": "https://go.drugbank.com/drugs/DB01050",
+        "LicenseNote": "Creative Common's Attribution-NonCommercial 4.0 International License (http://creativecommons.org/licenses/by-nc/4.0/legalcode)",
+        "LicenseURL": "https://www.drugbank.ca/legal/terms_of_use",
+        "ANID": 3608010
+      },
+      {
+        "ReferenceNumber": 83,
+        "SourceName": "Hazardous Substances Data Bank (HSDB)",
+        "SourceID": "3099",
+        "Name": "IBUPROFEN",
+        "Description": "The Hazardous Substances Data Bank (HSDB) is a toxicology database that focuses on the toxicology of potentially hazardous chemicals. It provides information on human exposure, industrial hygiene, emergency handling procedures, environmental fate, regulatory requirements, nanomaterials, and related areas. The information in HSDB has been assessed by a Scientific Review Panel.",
+        "URL": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/3099",
+        "LicenseURL": "https://www.nlm.nih.gov/web_policies.html",
+        "IsToxnet": true,
+        "ANID": 2271
+      }
+    ]
+  }
+}

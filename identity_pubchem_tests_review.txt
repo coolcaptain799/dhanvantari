@@ -1,0 +1,162 @@
+﻿========== FILE: .\test_product_identity_aggregation.py ==========
+import unittest
+from unittest.mock import patch
+
+from engine.identity_resolver import resolve_medication_identity
+from engine.aggregator import aggregate_medicine
+
+
+class ProductIdentityAggregationTests(unittest.TestCase):
+    @patch("engine.identity_resolver.resolve_product_identity")
+    @patch("engine.identity_resolver.resolve_ingredient_identity")
+    def test_single_ingredient_product_promotes_ingredient_identity(self, mock_ingredient, mock_product):
+        mock_ingredient.return_value = {"status": "not_applicable"}
+        mock_product.return_value = {
+            "status": "success",
+            "input_components": {"strength": "500 mg", "dosage_form": "tablet"},
+            "selected_product": {"rxnorm_id": "12345", "name": "acetaminophen 500 MG Oral Tablet"},
+            "ingredients": [{"rxnorm_id": "161", "name": "acetaminophen", "tty": "IN"}],
+        }
+        result = resolve_medication_identity("acetaminophen 500 mg tablet")
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["resolution_scope"], "single_ingredient_product")
+        self.assertEqual(result["name"], "acetaminophen")
+        self.assertEqual(result["rxnorm_id"], "161")
+        self.assertEqual(result["product_rxnorm_id"], "12345")
+
+    @patch("engine.aggregator.resolve_medication_identity")
+    @patch("engine.aggregator.get_pubchem_record")
+    def test_combination_product_does_not_run_single_ingredient_enrichment(self, mock_pubchem, mock_identity):
+        mock_identity.return_value = {
+            "status": "success",
+            "type": "product_or_brand",
+            "input_name": "combination tablet",
+            "resolution_scope": "multi_or_unresolved_ingredient_product",
+            "product_name": "Drug A 10 MG / Drug B 20 MG Oral Tablet",
+            "product_rxnorm_id": "999",
+            "ingredients": [
+                {"rxnorm_id": "100", "name": "Drug A", "tty": "IN"},
+                {"rxnorm_id": "200", "name": "Drug B", "tty": "IN"},
+            ],
+        }
+        result = aggregate_medicine("combination tablet")
+        mock_pubchem.assert_not_called()
+        self.assertEqual(result.identity["product_rxnorm_id"], "999")
+        self.assertEqual(len(result.identity["ingredients"]), 2)
+        statuses = {item["source"]: item["status"] for item in result.evidence["sources"]}
+        self.assertEqual(statuses["PubChem"], "not_applicable")
+        self.assertEqual(statuses["DailyMed"], "not_applicable")
+
+    @patch("engine.identity_resolver.resolve_product_identity")
+    @patch("engine.identity_resolver.resolve_ingredient_identity")
+    def test_rxnorm_service_error_stops_product_fallback_and_preserves_message(
+        self, mock_ingredient, mock_product
+    ):
+        mock_ingredient.return_value = {
+            "status": "error",
+            "message": "RxNorm DNS resolution failed.",
+        }
+
+        result = resolve_medication_identity("acetaminophen")
+
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["resolution_stage"], "ingredient_identity")
+        self.assertEqual(result["message"], "RxNorm DNS resolution failed.")
+        mock_product.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+========== FILE: .\test_pubchem_record_enrichment.py ==========
+import unittest
+from unittest.mock import patch
+
+from APIs import pubchem
+from engine.identity_resolver import create_empty_identity_record, add_pubchem_identity
+from engine.aggregator import _populate_pubchem
+from database.drug_record import DrugRecord
+
+
+class PubChemRecordEnrichmentTests(unittest.TestCase):
+    @patch("APIs.pubchem.get_properties_by_cid")
+    @patch("APIs.pubchem.get_synonyms_by_cid")
+    @patch("APIs.pubchem.get_cids_by_name")
+    def test_complete_record_exposes_aggregator_chemistry_fields(
+        self, mock_cids, mock_synonyms, mock_properties
+    ):
+        mock_cids.return_value = {"status": "success", "cids": [1983]}
+        mock_synonyms.return_value = {"status": "success", "synonyms": ["Acetaminophen"]}
+        mock_properties.return_value = {
+            "status": "success",
+            "properties": {
+                "MolecularFormula": "C8H9NO2",
+                "MolecularWeight": 151.16,
+                "CanonicalSMILES": "CC(=O)NC1=CC=C(C=C1)O",
+                "IsomericSMILES": "CC(=O)NC1=CC=C(C=C1)O",
+                "InChI": "InChI=1S/example",
+                "InChIKey": "EXAMPLE",
+            },
+        }
+
+        result = pubchem.get_pubchem_record("acetaminophen")
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["molecular_formula"], "C8H9NO2")
+        self.assertEqual(result["molecular_weight"], 151.16)
+        self.assertEqual(result["canonical_smiles"], "CC(=O)NC1=CC=C(C=C1)O")
+        self.assertEqual(result["inchi"], "InChI=1S/example")
+        self.assertEqual(result["inchikey"], "EXAMPLE")
+
+    @patch("APIs.pubchem.get_properties_by_cid")
+    @patch("APIs.pubchem.get_synonyms_by_cid")
+    @patch("APIs.pubchem.get_cids_by_name")
+    def test_partial_enrichment_is_explicit_and_keeps_cid(
+        self, mock_cids, mock_synonyms, mock_properties
+    ):
+        mock_cids.return_value = {"status": "success", "cids": [1983]}
+        mock_synonyms.return_value = {"status": "error", "message": "timeout"}
+        mock_properties.return_value = {
+            "status": "success",
+            "properties": {"MolecularFormula": "C8H9NO2"},
+        }
+
+        result = pubchem.get_pubchem_record("acetaminophen")
+
+        self.assertEqual(result["status"], "partial_success")
+        self.assertEqual(result["cid"], 1983)
+        self.assertEqual(result["synonyms_status"], "error")
+        self.assertEqual(result["molecular_formula"], "C8H9NO2")
+
+    def test_identity_resolver_preserves_partial_pubchem_identity(self):
+        identity = create_empty_identity_record("acetaminophen")
+        add_pubchem_identity(identity, {
+            "status": "partial_success",
+            "cid": 1983,
+            "synonyms": [],
+            "properties": {"MolecularFormula": "C8H9NO2"},
+            "synonyms_status": "error",
+            "properties_status": "success",
+            "synonyms_error": "timeout",
+        })
+        self.assertEqual(identity["identifiers"]["pubchem"], 1983)
+        self.assertEqual(identity["sources"]["pubchem"]["status"], "partial_success")
+
+    def test_aggregator_accepts_partial_pubchem_chemistry(self):
+        record = DrugRecord()
+        _populate_pubchem(record, {
+            "status": "partial_success",
+            "cid": 1983,
+            "molecular_formula": "C8H9NO2",
+            "molecular_weight": 151.16,
+            "canonical_smiles": "CC(=O)NC1=CC=C(C=C1)O",
+            "inchi": "InChI=1S/example",
+            "inchikey": "EXAMPLE",
+        })
+        self.assertEqual(record.chemistry["molecular_formula"], "C8H9NO2")
+        self.assertEqual(record.chemistry["other_identifiers"]["pubchem_cid"], 1983)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

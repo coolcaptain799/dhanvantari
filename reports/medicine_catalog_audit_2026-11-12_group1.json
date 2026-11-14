@@ -1,0 +1,213 @@
+{
+  "audit_type": "read_only_profile_and_dataset_inventory",
+  "project_root": "/tmp/dhanv9/Dhanvantari_Canonical_Working",
+  "scope": "all non-environment profile-named JSON files recursively, SQLite medicine_profiles table, and PubChem ADME dataset JSON files",
+  "profile_count": 2,
+  "valid_profile_count": 2,
+  "invalid_profile_count": 0,
+  "profiles": [
+    {
+      "source": "acetaminophen_live_profile.json",
+      "name": "acetaminophen",
+      "profile_type": "active_ingredient",
+      "rxnorm_id": "161",
+      "valid": true,
+      "issues": [],
+      "admet_status": "not_assessed",
+      "special_population_unassessed": [
+        "pregnancy",
+        "lactation",
+        "pediatric",
+        "geriatric",
+        "renal",
+        "hepatic"
+      ]
+    },
+    {
+      "source": "database:5c07e1dc-37d8-4e87-84ea-c94109ad2e93",
+      "name": "ibuprofen",
+      "profile_type": "active_ingredient",
+      "rxnorm_id": "5640",
+      "valid": true,
+      "issues": [],
+      "admet_status": "not_assessed",
+      "special_population_unassessed": [
+        "pregnancy",
+        "lactation",
+        "pediatric",
+        "geriatric",
+        "renal",
+        "hepatic"
+      ]
+    }
+  ],
+  "database_inventory": {
+    "path": "/tmp/dhanv9/Dhanvantari_Canonical_Working/data/dhanvantari.db",
+    "exists": true,
+    "table_found": true,
+    "records": 1
+  },
+  "dataset_count": 10,
+  "datasets": [
+    {
+      "source": "pubchem_acetaminophen_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 1983,
+      "record_title": "Acetaminophen",
+      "filename_identity": "acetaminophen",
+      "source_identity_consistent": true,
+      "profile_coverage": "profile_present",
+      "matched_profile_source": "acetaminophen_live_profile.json",
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_amlodipine_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 2162,
+      "record_title": "Amlodipine",
+      "filename_identity": "amlodipine",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_amoxicillin_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 33613,
+      "record_title": "Amoxicillin",
+      "filename_identity": "amoxicillin",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_aspirin_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 2244,
+      "record_title": "Aspirin",
+      "filename_identity": "aspirin",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_atorvastatin_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 60823,
+      "record_title": "Atorvastatin",
+      "filename_identity": "atorvastatin",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_azithromycin_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 447043,
+      "record_title": "Azithromycin",
+      "filename_identity": "azithromycin",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_diclofenac_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 3033,
+      "record_title": "Diclofenac",
+      "filename_identity": "diclofenac",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_ibuprofen_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 3672,
+      "record_title": "Ibuprofen, (+-)-",
+      "filename_identity": "ibuprofen",
+      "source_identity_consistent": true,
+      "profile_coverage": "profile_present",
+      "matched_profile_source": "database:5c07e1dc-37d8-4e87-84ea-c94109ad2e93",
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_metformin_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 4091,
+      "record_title": "Metformin",
+      "filename_identity": "metformin",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    },
+    {
+      "source": "pubchem_omeprazole_adme.json",
+      "json_valid": true,
+      "top_level_keys": [
+        "Record"
+      ],
+      "record_count": 1,
+      "pubchem_cid": 4594,
+      "record_title": "Omeprazole",
+      "filename_identity": "omeprazole",
+      "source_identity_consistent": true,
+      "profile_coverage": "dataset_only_no_profile",
+      "matched_profile_source": null,
+      "classification": "scientific_dataset_not_complete_medicine_profile"
+    }
+  ],
+  "duplicate_type_scoped_rxnorm_ids": [],
+  "source_errors": [],
+  "limitations": [
+    "PubChem ADME dataset files are inventoried separately and are not counted as complete medicine profiles.",
+    "PubChem filename identity is compared with the source RecordTitle; profile coverage is matched conservatively by normalized filename identity.",
+    "A dataset-only medicine requires profile assembly and validation before it can be represented as a complete clinical medicine profile.",
+    "This inventory does not discover every medicine that external providers could resolve dynamically.",
+    "Missing or null scientific fields are reported as unknown, never inferred as negative or safe.",
+    "Structural validity does not establish scientific or clinical correctness."
+  ]
+}

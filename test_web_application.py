@@ -1,0 +1,267 @@
+"""HTTP smoke and SQLite persistence integration tests for Dhanvantari."""
+
+import json
+import os
+import sqlite3
+import tempfile
+import threading
+import unittest
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import urlopen
+from unittest.mock import patch
+
+from database.profile_repository import save_profile
+from webapp.server import create_server
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+SCHEMA_PATH = PROJECT_ROOT / "database" / "schema.sql"
+
+
+class DhanvantariWebApplicationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = create_server("127.0.0.1", 0)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temp_dir.name) / "test_dhanvantari.db"
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+            connection.commit()
+        self.database_patch = patch(
+            "database.profile_repository.DEFAULT_DB_PATH", self.db_path
+        )
+        self.database_patch.start()
+        self.addCleanup(self.database_patch.stop)
+        self.addCleanup(self.temp_dir.cleanup)
+
+    def get_json(self, path):
+        with urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=3) as response:
+            return response.status, json.loads(response.read().decode("utf-8"))
+
+    @staticmethod
+    def make_ingredient_record(name="acetaminophen", rxnorm_id="161"):
+        return {
+            "schema_version": "2.0",
+            "profile_type": "active_ingredient",
+            "identity": {
+                "identity_type": "ingredient",
+                "resolution_scope": "direct_ingredient",
+                "generic_name": name,
+                "ingredient_rxnorm_id": rxnorm_id,
+            },
+            "chemistry": {"pubchem_cid": "1983"},
+            "evidence": {"sources": ["test source"]},
+        }
+
+    @staticmethod
+    def make_product_record(name="acetaminophen", product_rxnorm_id="123456"):
+        return {
+            "schema_version": "2.0",
+            "profile_type": "product",
+            "identity": {
+                "identity_type": "product_or_brand",
+                "resolution_scope": "single_ingredient_product",
+                "product_name": name,
+                "product_rxnorm_id": product_rxnorm_id,
+            },
+            "evidence": {"sources": ["test product source"]},
+        }
+
+    def test_homepage_serves_application_shell(self):
+        with urlopen(f"http://127.0.0.1:{self.port}/", timeout=3) as response:
+            body = response.read().decode("utf-8")
+        self.assertEqual(response.status, 200)
+        self.assertIn("Medication Understanding", body)
+        self.assertIn("/assets/app.js", body)
+
+    def test_health_endpoint(self):
+        status, payload = self.get_json("/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+
+    def test_source_registry_endpoint_is_explicitly_non_live(self):
+        status, payload = self.get_json("/api/sources/registry")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "success")
+        self.assertFalse(payload["live_availability_checked"])
+        self.assertIn("DailyMed", payload["sources"])
+
+    def test_remote_binding_is_disabled_without_explicit_opt_in(self):
+        with patch.dict(os.environ, {"DHANVANTARI_ALLOW_REMOTE": "0"}, clear=False):
+            with self.assertRaises(RuntimeError):
+                create_server("0.0.0.0", 0)
+
+    def test_json_response_serializes_adme_evidence_as_structured_data(self):
+        from webapp.server import DhanvantariHandler
+        import json as json_module
+        from engine.adme_evidence import ADMEEvidence
+
+        evidence = ADMEEvidence(
+            value="label statement", unit=None, source="DailyMed",
+            source_priority=2, evidence_type="regulatory_label",
+            evidence={"section": "12.3"},
+        )
+        # Supported domain dataclasses must retain their declared structure.
+        handler = object.__new__(DhanvantariHandler)
+        captured = {}
+        handler._send_bytes = lambda status, body, content_type: captured.update(
+            status=status, body=body, content_type=content_type
+        )
+        handler._send_json(200, {"evidence": evidence})
+        self.assertEqual(captured["status"], 200)
+        payload = json_module.loads(captured["body"].decode("utf-8"))
+        self.assertEqual(payload["evidence"]["source"], "DailyMed")
+        self.assertEqual(payload["evidence"]["evidence"]["section"], "12.3")
+
+    def test_empty_search_is_rejected_before_engine_call(self):
+        with patch("webapp.server.aggregate_medicine_dict") as aggregate:
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(f"http://127.0.0.1:{self.port}/api/medicine?q=%20%20", timeout=3)
+            self.assertEqual(raised.exception.code, 400)
+            payload = json.loads(raised.exception.read().decode("utf-8"))
+        aggregate.assert_not_called()
+        self.assertEqual(payload["status"], "error")
+
+    def test_medicine_endpoint_returns_engine_record(self):
+        expected = {"identity": {"generic_name": "acetaminophen"}, "evidence": {"sources": []}}
+        with patch("webapp.server.aggregate_medicine_dict", return_value=expected) as aggregate:
+            status, payload = self.get_json("/api/medicine?q=acetaminophen")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "success")
+        self.assertEqual(payload["record"], expected)
+        aggregate.assert_called_once_with("acetaminophen")
+
+    def test_oversized_search_is_rejected(self):
+        query = "x" * 161
+        with patch("webapp.server.aggregate_medicine_dict") as aggregate:
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(f"http://127.0.0.1:{self.port}/api/medicine?q={query}", timeout=3)
+            self.assertEqual(raised.exception.code, 400)
+        aggregate.assert_not_called()
+
+    def test_successful_profile_is_saved_and_reused_from_cache(self):
+        generated_record = self.make_ingredient_record()
+        with patch(
+            "webapp.server.aggregate_medicine_dict", return_value=generated_record
+        ) as aggregate:
+            first_status, first_payload = self.get_json("/api/medicine?q=acetaminophen")
+            second_status, second_payload = self.get_json("/api/medicine?q=acetaminophen")
+
+        self.assertEqual(first_status, 200)
+        self.assertEqual(second_status, 200)
+        self.assertEqual(first_payload["record"], generated_record)
+        self.assertEqual(second_payload["record"], generated_record)
+        aggregate.assert_called_once_with("acetaminophen")
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            rows = connection.execute(
+                "SELECT profile_type, ingredient_rxnorm_id, product_rxnorm_id, last_verified_at "
+                "FROM medicine_profiles"
+            ).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], "active_ingredient")
+        self.assertEqual(rows[0][1], "161")
+        self.assertIsNone(rows[0][2])
+        self.assertTrue(rows[0][3])
+
+    def test_expired_cache_entry_triggers_aggregation_and_refresh(self):
+        stale_record = self.make_ingredient_record()
+        stale_time = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
+        save_profile(
+            stale_record,
+            profile_type="active_ingredient",
+            resolution_scope="direct_ingredient",
+            canonical_name="acetaminophen",
+            ingredient_rxnorm_id="161",
+            pubchem_cid="1983",
+            last_verified_at=stale_time,
+        )
+        refreshed_record = self.make_ingredient_record()
+        refreshed_record["evidence"] = {"sources": ["refreshed test source"]}
+
+        with patch(
+            "webapp.server.aggregate_medicine_dict", return_value=refreshed_record
+        ) as aggregate:
+            status, payload = self.get_json("/api/medicine?q=acetaminophen")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["record"], refreshed_record)
+        aggregate.assert_called_once_with("acetaminophen")
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            fresh_count = connection.execute(
+                "SELECT COUNT(*) FROM medicine_profiles "
+                "WHERE normalized_name = 'acetaminophen' "
+                "AND last_verified_at > ?",
+                (stale_time,),
+            ).fetchone()[0]
+        self.assertEqual(fresh_count, 1)
+
+    def test_ambiguous_name_across_ingredient_and_product_does_not_use_cache(self):
+        save_profile(
+            self.make_ingredient_record(),
+            profile_type="active_ingredient",
+            resolution_scope="direct_ingredient",
+            canonical_name="acetaminophen",
+            ingredient_rxnorm_id="161",
+            pubchem_cid="1983",
+            last_verified_at=datetime.now(timezone.utc).isoformat(),
+        )
+        save_profile(
+            self.make_product_record(),
+            profile_type="product",
+            resolution_scope="single_ingredient_product",
+            canonical_name="acetaminophen",
+            product_rxnorm_id="123456",
+            last_verified_at=datetime.now(timezone.utc).isoformat(),
+        )
+        live_record = self.make_ingredient_record()
+        live_record["evidence"] = {"sources": ["live aggregation"]}
+
+        with patch(
+            "webapp.server.aggregate_medicine_dict", return_value=live_record
+        ) as aggregate:
+            status, payload = self.get_json("/api/medicine?q=acetaminophen")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["record"], live_record)
+        aggregate.assert_called_once_with("acetaminophen")
+
+    def test_product_cache_is_not_mistaken_for_ingredient_cache(self):
+        product_record = self.make_product_record(name="aspirin", product_rxnorm_id="777")
+        save_profile(
+            product_record,
+            profile_type="product",
+            resolution_scope="single_ingredient_product",
+            canonical_name="aspirin",
+            product_rxnorm_id="777",
+            last_verified_at=datetime.now(timezone.utc).isoformat(),
+        )
+        live_ingredient_record = self.make_ingredient_record(name="aspirin", rxnorm_id="1191")
+
+        with patch(
+            "webapp.server.aggregate_medicine_dict", return_value=live_ingredient_record
+        ) as aggregate:
+            status, payload = self.get_json("/api/medicine?q=aspirin")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["record"], live_ingredient_record)
+        aggregate.assert_called_once_with("aspirin")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

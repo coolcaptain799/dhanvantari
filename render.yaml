@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dhanvantari-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DHANVANTARI_ENV
+        value: production
+      - key: DHANVANTARI_ALLOW_REMOTE
+        value: "1"
+      - key: DHANVANTARI_HOST
+        value: 0.0.0.0
+      - key: DHANVANTARI_API_TOKEN
+        generateValue: true
+      - key: DHANVANTARI_DATABASE_PATH
+        value: /var/lib/dhanvantari/dhanvantari.db

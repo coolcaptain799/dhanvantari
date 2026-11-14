@@ -1,0 +1,40 @@
+{
+  "project_root": "C:\\Users\\jayan\\medicine_ai",
+  "targets": {
+    "engine/aggregator.py": "8503ac1e52c9959abc7cde84fbf1083ab1edd981d003fcddb743b5c1a5a0a10e",
+    "engine/moa_aggregator.py": "74bdd27e7eeee85cccc34c4fa167e35e9c2c616b1657d65c35151e4e4bfc24da",
+    "engine/evidence_engine.py": "fd02395079ae397588e1791461dcbd6b4d9701e1fbe947d72b71606f0bdddb01",
+    "database/drug_record.py": "4e7edabdd910759e27b987106beaba1133b2892aa801dfb90135d8dda8be3368"
+  },
+  "existing_tests": [
+    "engine\\test_adme_comparison.py",
+    "engine\\test_adme_comparison_regressions.py",
+    "engine\\test_adme_context_comparison.py",
+    "engine\\test_adme_multisource_integration.py",
+    "engine\\test_dailymed_adme_evidence.py",
+    "engine\\test_dailymed_clinical_ddi_pk.py",
+    "engine\\test_dailymed_enzyme_attribution.py",
+    "engine\\test_dailymed_reciprocal_pk_integration.py",
+    "engine\\test_dailymed_selector_retrieval.py",
+    "engine\\test_evidence_conflict_eligibility.py",
+    "engine\\test_evidence_engine.py",
+    "engine\\test_evidence_fact_comparison.py",
+    "engine\\test_evidence_fact_integration.py",
+    "engine\\test_evidence_fact_normalizer.py",
+    "engine\\test_evidence_lineage.py",
+    "engine\\test_moa_aggregator.py",
+    "engine\\test_moa_comparison.py",
+    "engine\\test_pharmacokinetics_metabolism.py",
+    "engine\\test_pubchem_evidence_provenance.py",
+    "test_abrocitinib_comparison.py",
+    "test_dailymed_coverage_policy.py",
+    "test_narrative_matching.py",
+    "test_pk_difference.py",
+    "test_pk_fluvoxamine.py",
+    "test_tmax_extraction.py"
+  ],
+  "planned_change": "Add conservative normalization aliases for numbered DailyMed SPL headings while preserving original section keys and text.",
+  "moa_layer": "Existing multi-source PubChem/DailyMed/ChEMBL assembler detected; add regression coverage, do not rewrite.",
+  "evidence_layer": "Existing evidence inventory, domain classifier, lineage and conflict eligibility detected; add regression coverage, do not rewrite.",
+  "safety_layer": "Strengthen DailyMed numbered-heading matching for pediatric, geriatric, renal, hepatic, overdose and warnings/precautions sections."
+}
