@@ -21,3 +21,9 @@ CREATE INDEX IF NOT EXISTS idx_medicine_pubchem_cid ON medicine_profiles(pubchem
 CREATE INDEX IF NOT EXISTS idx_medicine_type_normalized_updated ON medicine_profiles(profile_type, normalized_name, updated_at);
 CREATE INDEX IF NOT EXISTS idx_medicine_type_ingredient_pubchem ON medicine_profiles(profile_type, ingredient_rxnorm_id, pubchem_cid);
 CREATE INDEX IF NOT EXISTS idx_medicine_type_product_rxnorm ON medicine_profiles(profile_type, product_rxnorm_id);
+
+-- Migration ledger: records schema versions applied by database.migrate.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version TEXT PRIMARY KEY,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
