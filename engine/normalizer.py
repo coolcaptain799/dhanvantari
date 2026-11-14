@@ -107,7 +107,9 @@ DOSAGE_FORM_ALIASES = {
 
     "syrup": "syrup",
     "syp": "syrup",
+    "oral syrup": "syrup",
 
+    "oral solution": "solution",
     "solution": "solution",
     "soln": "solution",
 
