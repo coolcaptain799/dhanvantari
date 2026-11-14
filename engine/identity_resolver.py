@@ -718,16 +718,38 @@ def resolve_ingredient_identity(
         rxnorm_id
     )
 
-    if properties.get(
-        "status"
-    ) != "success":
+    property_status = properties.get("status")
 
+    if property_status == "error":
+        # A failed properties request is not evidence that the RxCUI
+        # or ingredient does not exist. Preserve the retrieval failure
+        # so the caller cannot silently fall through to product search.
+        return {
+            "status": "error",
+            "resolution_stage": "rxnorm_properties",
+            "rxnorm_id": rxnorm_id,
+            "message": properties.get("message") or (
+                "RxNorm properties could not be retrieved."
+            ),
+        }
+
+    if property_status == "not_found":
         return {
             "status": "not_found",
+            "rxnorm_id": rxnorm_id,
+            "message": properties.get("message") or (
+                "RxNorm properties were not found."
+            ),
+        }
+
+    if property_status != "success":
+        return {
+            "status": "error",
+            "resolution_stage": "rxnorm_properties",
+            "rxnorm_id": rxnorm_id,
             "message": (
-                "RxNorm term type could not "
-                "be verified."
-            )
+                "RxNorm returned an unrecognized properties status."
+            ),
         }
 
     tty = (
