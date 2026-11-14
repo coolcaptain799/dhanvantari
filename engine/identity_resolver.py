@@ -409,7 +409,7 @@ def _strength_matches(
             except InvalidOperation:
                 return None
 
-            unit = unit_aliases.get(match.group(2).casefold())
+            unit = unit_aliases.get(match.group(2).casefold().strip("[]"))
             if unit is None:
                 return None
             result.append((amount, unit))
