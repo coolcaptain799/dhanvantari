@@ -62,4 +62,4 @@ def test_postgresql_migration_and_profile_round_trip(monkeypatch, postgres_url):
         versions = connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall()
-    assert any(row["version"] == "001" for row in versions)
+    assert [row["version"] for row in versions].count("001") == 1
