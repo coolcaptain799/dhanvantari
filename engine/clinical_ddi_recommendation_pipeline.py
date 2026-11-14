@@ -192,7 +192,10 @@ def retrieve_pair_openfda_recommendations(
                 limit=20,
             )
         except Exception as exc:
-            label_result = {"status": "error", "message": str(exc)}
+            # Provider exceptions may embed request URLs, tokens or response
+            # fragments. Keep only the exception class in server-side logs.
+            print(f"[Dhanvantari] openFDA recommendation retrieval failed: {type(exc).__name__}")
+            label_result = {"status": "error"}
 
     if not isinstance(label_result, dict) or label_result.get("status") != "success":
         return {
@@ -201,17 +204,22 @@ def retrieve_pair_openfda_recommendations(
             **empty,
             "evidence_count": 0,
             "extractor_coverage": _extractor_coverage(),
-            "source_message": (
-                label_result.get("message", "openFDA label retrieval failed.")
-                if isinstance(label_result, dict)
-                else "openFDA returned an invalid response."
-            ),
+            "source_message": "openFDA label retrieval failed; provider diagnostics were withheld.",
             "interpretation_limit": "No negative interaction conclusion can be drawn from a failed source retrieval.",
         }
 
-    labels = label_result.get("labels", [])
+    labels = label_result.get("labels")
     if not isinstance(labels, list):
-        labels = []
+        return {
+            "status": "retrieval_incomplete",
+            "source": "openFDA",
+            **empty,
+            "evidence_count": 0,
+            "extractor_coverage": _extractor_coverage(),
+            "validated_label_count": 0,
+            "rejected_label_count": 0,
+            "interpretation_limit": "The source response did not contain a valid labels collection; no negative interaction conclusion can be drawn.",
+        }
 
     all_records = {
         "avoid_concomitant_use": [],
