@@ -15,6 +15,7 @@ def classify_provider_exception(source: str, exc: BaseException) -> dict:
     status = "error"
     code = "provider_error"
     retryable = False
+    message = f"{source} request failed."
 
     if isinstance(exc, (TimeoutError, socket.timeout)):
         code, message, retryable = "timeout", f"{source} request timed out.", True
