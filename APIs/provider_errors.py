@@ -67,21 +67,6 @@ def classify_provider_exception(source: str, exc: BaseException) -> dict:
     }
 
 
-def safe_http_status(source: str, status_code: int) -> dict:
-    """Classify an HTTP status without exposing provider response content."""
-    class _StatusError(Exception):
-        pass
-    error = _StatusError()
-    error.__class__.__name__  # keep this helper intentionally side-effect free
-    if status_code == 429:
-        code, message, retryable = "rate_limited", f"{source} rate limit reached.", True
-    elif status_code >= 500:
-        code, message, retryable = "upstream_unavailable", f"{source} service is temporarily unavailable.", True
-    else:
-        code, message, retryable = "http_error", f"{source} returned an HTTP error.", False
-    return {"status": "error", "error": code, "message": message, "retryable": retryable}
-
-
 def safe_exception_message(source: str, exc: BaseException) -> str:
     """Return only a safe human-readable message for public provider output."""
     return classify_provider_exception(source, exc)["message"]
