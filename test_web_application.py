@@ -145,6 +145,17 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertEqual(payload["record"], expected)
         aggregate.assert_called_once_with("acetaminophen")
 
+    def test_medicine_lookup_failure_does_not_leak_internal_exception_details(self):
+        secret_detail = "upstream failure with PRIVATE_PROVIDER_TOKEN"
+        with patch("webapp.server.aggregate_medicine_dict", side_effect=RuntimeError(secret_detail)):
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(f"http://127.0.0.1:{self.port}/api/medicine?q=metformin", timeout=3)
+        self.assertEqual(raised.exception.code, 502)
+        payload = json.loads(raised.exception.read().decode("utf-8"))
+        self.assertEqual(payload["code"], "MEDICINE_LOOKUP_FAILED")
+        self.assertNotIn("detail", payload)
+        self.assertNotIn("PRIVATE_PROVIDER_TOKEN", json.dumps(payload))
+
     def test_oversized_search_is_rejected(self):
         query = "x" * 161
         with patch("webapp.server.aggregate_medicine_dict") as aggregate:
