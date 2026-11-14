@@ -153,11 +153,11 @@ def parse_medicine_input(user_input):
     It does NOT determine the final medicine identity.
     """
 
-    if not user_input or not user_input.strip():
+    if not isinstance(user_input, str) or not user_input.strip():
 
         return {
             "status": "error",
-            "message": "Medicine search cannot be empty."
+            "message": "Medicine search must be a non-empty text value."
         }
 
     original_input = user_input.strip()
@@ -173,9 +173,9 @@ def parse_medicine_input(user_input):
 
     strength_pattern = re.compile(
         r"\b\d+(?:\.\d+)?\s*"
-        r"(?:mg|g|mcg|µg|ug|ng|mL|ml|L|%)"
+        r"(?:mg|g|mcg|µg|ug|ng|mL|ml|L|%|IU|units?|mEq|mmol)"
         r"(?:\s*/\s*\d+(?:\.\d+)?\s*"
-        r"(?:mL|ml|L|mg|g))?"
+        r"(?:mL|ml|L|mg|g|units?|IU|mEq|mmol))?"
         r"\b",
         re.IGNORECASE
     )
