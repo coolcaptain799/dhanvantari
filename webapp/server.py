@@ -345,9 +345,10 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler contract
         parsed = urlparse(self.path)
-        if parsed.path.startswith("/api/") and parsed.path != "/api/health" and not self._api_authorized():
-            return
-
+        # The public application shell and its static assets must load before
+        # API authentication is evaluated. Protecting these paths makes the
+        # production UI itself inaccessible because browser assets must not
+        # contain the server-side API bearer secret.
         if parsed.path in ("/", "/index.html"):
             index_path = STATIC_DIR / "index.html"
             self._send_bytes(200, index_path.read_bytes(), "text/html; charset=utf-8")
@@ -359,6 +360,9 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/assets/app.js":
             self._send_bytes(200, (STATIC_DIR / "app.js").read_bytes(), "text/javascript; charset=utf-8")
+            return
+
+        if parsed.path.startswith("/api/") and parsed.path != "/api/health" and not self._api_authorized():
             return
 
         if parsed.path == "/api/health":
