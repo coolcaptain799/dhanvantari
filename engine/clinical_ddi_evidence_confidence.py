@@ -48,15 +48,16 @@ def _pair_specific(record: Any) -> bool:
     data = _mapping(record)
     evidence = _evidence(data)
     category = data.get("category") or evidence.get("category") or evidence.get("recommendation_type")
-    if category in {
+    # A name match only proves that the label mentions the other medicine.
+    # It does not make generic label context or a CYP mechanism pair-specific
+    # clinical evidence. Promote only explicitly classified pair-level records.
+    return category in {
         "pair_specific_clinical_pk",
         "pair_specific_recommendation",
         "avoid_concomitant_use",
         "dose_adjustment",
         "monitoring",
-    }:
-        return True
-    return bool(data.get("partner_name_match") or evidence.get("partner_name_match"))
+    }
 
 
 def _identity_state(identity: Any) -> str:
