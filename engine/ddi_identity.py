@@ -6,6 +6,7 @@ record. Structural agreement is reported separately from name normalization.
 """
 
 from engine.normalizer import normalize_medicine
+from engine.ddi_entity_classifier import classify_ddi_entity
 from APIs.pubchem import get_pubchem_record
 from APIs.chembl import search_molecule, select_molecule_candidate, get_molecule
 
@@ -208,6 +209,26 @@ def resolve_ddi_identity(medicine_name):
         }
 
     medicine_name = medicine_name.strip()
+
+    # Do not resolve a combination term as though it were one molecule.
+    # The combination resolver must split it and resolve each component
+    # independently; class/exposure entities are not molecular identities.
+    entity = classify_ddi_entity(medicine_name)
+    entity_type = entity.get("entity_type") if isinstance(entity, dict) else None
+    if entity_type != "single_drug":
+        return {
+            "status": "requires_component_resolution" if entity_type == "combination" else "not_a_single_drug",
+            "input_name": medicine_name,
+            "entity_type": entity_type or "unknown",
+            "components": entity.get("components", []) if isinstance(entity, dict) else [],
+            "resolved_by": None,
+            "ddi_identity_eligible": False,
+            "message": (
+                "Combination interaction terms must be resolved component by component."
+                if entity_type == "combination"
+                else "This interaction term is not a single molecular drug identity."
+            ),
+        }
 
     try:
         rxnorm_result = normalize_medicine(medicine_name)
