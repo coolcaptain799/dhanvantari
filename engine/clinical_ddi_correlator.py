@@ -320,7 +320,7 @@ def resolve_and_correlate_clinical_ddi_evidence(
             "status": "unresolved",
             "ddi_identity_eligible": False,
             "molecular_identity": {"status": "inconclusive"},
-            "message": str(exc),
+            "message": "Identity resolution failed; provider diagnostics were withheld.",
         }
 
     try:
@@ -330,7 +330,7 @@ def resolve_and_correlate_clinical_ddi_evidence(
             "status": "unresolved",
             "ddi_identity_eligible": False,
             "molecular_identity": {"status": "inconclusive"},
-            "message": str(exc),
+            "message": "Identity resolution failed; provider diagnostics were withheld.",
         }
 
     result = correlate_clinical_ddi_evidence(
