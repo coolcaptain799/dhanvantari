@@ -454,21 +454,29 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "success", "authenticated": (not auth_required) or _valid_session_token(session)})
             return
 
-        if parsed.path.startswith("/api/") and parsed.path != "/api/health" and not self._api_authorized():
-            return
-
+        # Liveness and readiness probes must remain reachable by the hosting
+        # platform before a browser session exists. Keep readiness output
+        # deliberately minimal: never expose DSNs, filesystem paths or driver
+        # diagnostics on this unauthenticated endpoint.
         if parsed.path == "/api/health":
             self._send_json(200, {"status": "ok", "application": "Dhanvantari"})
             return
 
         if parsed.path == "/api/health/ready":
-            from database.health import database_health
-            from database.profile_repository import DEFAULT_DB_PATH, _database_path
-            health = database_health(_database_path())
-            self._send_json(200 if health["status"] == "ready" else 503, {
+            try:
+                from database.health import database_health
+                from database.profile_repository import _database_path
+                health = database_health(_database_path())
+                ready = health.get("status") == "ready"
+            except Exception:
+                ready = False
+            self._send_json(200 if ready else 503, {
+                "status": "ready" if ready else "not_ready",
                 "application": "Dhanvantari",
-                "database": health,
             })
+            return
+
+        if parsed.path.startswith("/api/") and not self._api_authorized():
             return
 
         if parsed.path == "/api/sources/registry":
