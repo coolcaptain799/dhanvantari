@@ -8,3 +8,5 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 psycopg[binary]>=3.2,<4
+# Required by molecular descriptor, LogD and structure-based identity modules.
+rdkit>=2024.3.1
