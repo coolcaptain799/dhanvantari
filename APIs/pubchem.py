@@ -288,7 +288,7 @@ def get_synonyms_by_cid(cid):
 
         return {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
