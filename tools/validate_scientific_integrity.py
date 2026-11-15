@@ -45,7 +45,7 @@ def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
             errors.append({"source": str(path), "error": str(exc), "kind": "profile_json"})
 
     database, rows, database_errors = load_medicine_profiles(
-        db_path, ROOT / "data" / "dhanvantari.db"
+        db_path, root / "data" / "dhanvantari.db"
     )
     for row in rows:
         profile_id = row.get("profile_id")
@@ -73,7 +73,7 @@ def main():
     args = parser.parse_args()
 
     root = args.root.resolve()
-    db_path = args.db.resolve()
+    db_path = args.db
     profiles, database, errors = _load_profiles(root, db_path, args.profile)
     report = audit_profile_collection(profiles)
     report["database_inventory"] = database
