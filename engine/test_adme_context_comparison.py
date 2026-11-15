@@ -136,7 +136,7 @@ class ADMEContextComparisonTests(unittest.TestCase):
         self.assertEqual(pair["context_b"]["population"], "adult")
         self.assertNotEqual(pair["comparison"], "context_incompatible")
 
-    def test_context_guard_does_not_change_other_adme_fields(self):
+    def test_species_context_guard_applies_to_absorption_pk_fields(self):
         result = compare_field_evidence(
             [
                 item("2 hours", "SourceA", "Human study"),
@@ -144,7 +144,60 @@ class ADMEContextComparisonTests(unittest.TestCase):
             ],
             field_name="absorption.tmax",
         )
-        self.assertEqual(result["pairwise_comparisons"][0]["comparison"], "difference")
+        self.assertEqual(
+            result["pairwise_comparisons"][0]["comparison"],
+            "context_incompatible",
+        )
+
+    def test_species_context_guard_applies_to_clearance(self):
+        result = compare_field_evidence(
+            [
+                item("2 hours", "SourceA", "Human study"),
+                item("8 hours", "SourceB", "Rat study"),
+            ],
+            field_name="elimination.clearance",
+        )
+        self.assertEqual(
+            result["pairwise_comparisons"][0]["comparison"],
+            "context_incompatible",
+        )
+
+    def test_route_mismatch_blocks_absorption_comparison(self):
+        result = compare_field_evidence(
+            [
+                item("1 hour", "SourceA", {"route": "oral"}),
+                item("0.2 hour", "SourceB", {"route": "intravenous"}),
+            ],
+            field_name="absorption.tmax",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertEqual(pair["comparison"], "context_incompatible")
+        self.assertIn("route", pair["context_mismatches"])
+
+    def test_formulation_mismatch_blocks_absorption_comparison(self):
+        result = compare_field_evidence(
+            [
+                item("1 hour", "SourceA", {"formulation": "immediate release"}),
+                item("4 hours", "SourceB", {"formulation": "extended release"}),
+            ],
+            field_name="absorption.tmax",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertEqual(pair["comparison"], "context_incompatible")
+        self.assertIn("formulation", pair["context_mismatches"])
+
+    def test_route_mismatch_does_not_block_half_life_comparison(self):
+        result = compare_field_evidence(
+            [
+                item("2 hours", "SourceA", {"route": "oral"}),
+                item("3 hours", "SourceB", {"route": "intravenous"}),
+            ],
+            field_name="elimination.half_life",
+        )
+        self.assertEqual(
+            result["pairwise_comparisons"][0]["comparison"],
+            "difference",
+        )
 
     def test_context_details_are_returned_for_traceability(self):
         result = compare_field_evidence(
