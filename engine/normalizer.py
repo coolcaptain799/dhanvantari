@@ -510,7 +510,7 @@ def get_related_rxnorm_concepts(
             "source_rxnorm_id": str(
                 rxnorm_id
             ),
-            "message": str(e)
+            "message": safe_exception_message("RxNorm", e)
         }
 
 
