@@ -146,6 +146,13 @@ def _inventory_datasets(root: Path, source_errors: list, profiles=None):
                     "source_identity_consistent": identity_match,
                     "profile_coverage": "profile_present" if matched_profile else "dataset_only_no_profile",
                     "matched_profile_source": matched_profile.get("source") if matched_profile else None,
+                    # A filename/title mismatch is an identity-resolution problem,
+                    # not evidence that the dataset belongs to the filename medicine.
+                    "support_state": (
+                        "ambiguous_identity" if not identity_match
+                        else "partial_profile" if matched_profile
+                        else "dataset_only"
+                    ),
                     "classification": "scientific_dataset_not_complete_medicine_profile",
                 })
             else:
@@ -216,8 +223,46 @@ def audit_catalog(root=ROOT, db_path=None):
     keys = Counter((r.get("profile_type"), r.get("rxnorm_id")) for r in records if r.get("rxnorm_id"))
     duplicate_ids = [{"profile_type": k[0], "rxnorm_id": k[1], "count": n} for k, n in keys.items() if n > 1]
     datasets = _inventory_datasets(root, source_errors, records)
+
+    # Structural validity is deliberately not labelled "complete": completeness
+    # requires domain-specific scientific coverage and independent review.
+    profile_support = [
+        {
+            "name": item.get("name"),
+            "source": item.get("source"),
+            "profile_type": item.get("profile_type"),
+            "rxnorm_id": item.get("rxnorm_id"),
+            "support_state": "partial_profile" if item.get("valid") else "ambiguous_identity",
+            "structurally_valid": bool(item.get("valid")),
+        }
+        for item in records
+    ]
+    dataset_support = [
+        {
+            "name": item.get("filename_identity"),
+            "source": item.get("source"),
+            "pubchem_cid": item.get("pubchem_cid"),
+            "support_state": item.get("support_state", "dataset_only"),
+            "matched_profile_source": item.get("matched_profile_source"),
+        }
+        for item in datasets
+    ]
+    support_states = profile_support + dataset_support
+    support_state_counts = dict(Counter(
+        item["support_state"] for item in support_states
+    ))
+
     return {
         "audit_type": "read_only_profile_and_dataset_inventory",
+        "support_state_definitions": {
+            "partial_profile": "A structurally valid profile record exists; this is not a claim of complete scientific or clinical coverage.",
+            "dataset_only": "A source dataset exists but no matching medicine profile was found.",
+            "ambiguous_identity": "The record is structurally invalid or its source identity does not match the dataset filename.",
+            "complete_profile": "Not assigned by this structural inventory; requires domain coverage and independent scientific review.",
+            "no_verified_source_record": "Not inferable from an inventory of existing files; requires an explicit requested-medicine catalogue and source queries."
+        },
+        "support_states": support_states,
+        "support_state_counts": support_state_counts,
         "project_root": str(root),
         "scope": "all non-environment profile-named JSON files recursively, configured SQLite/PostgreSQL medicine_profiles table, and PubChem ADME dataset JSON files",
         "profile_count": len(records),
@@ -235,7 +280,9 @@ def audit_catalog(root=ROOT, db_path=None):
             "A dataset-only medicine requires profile assembly and validation before it can be represented as a complete clinical medicine profile.",
             "This inventory does not discover every medicine that external providers could resolve dynamically.",
             "Missing or null scientific fields are reported as unknown, never inferred as negative or safe.",
-            "Structural validity does not establish scientific or clinical correctness."
+            "Structural validity does not establish scientific or clinical correctness.",
+            "This inventory assigns partial_profile to structurally valid records; it never upgrades a record to complete_profile.",
+            "No_verified_source_record requires a defined medicine universe and explicit source-resolution attempts, neither of which can be inferred from files present."
         ],
     }
 
