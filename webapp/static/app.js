@@ -712,7 +712,7 @@
         appendTextElement(marker, 'span', formatDisplayValue(value), '');
         timeline.append(marker);
       });
-      $('pk-visual-note').textContent = 'Evidence markers show reported PK parameters, not a simulated plasma concentration curve. A validated curve requires source-linked numeric concentration/time observations.';
+      $('pk-visual-note').textContent = 'Evidence markers show reported PK parameters, not a simulated plasma concentration curve. A concentration-time curve is not fabricated; it requires source-linked numeric concentration/time observations.';
     } else {
       timeline.innerHTML = '<div class="empty-state">No quantitative PK time markers were returned. A concentration-time curve is not fabricated.</div>';
       $('pk-visual-note').textContent = 'The profile may contain narrative PK evidence below. Numeric graphing is withheld until source-linked values are available.';
