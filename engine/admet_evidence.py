@@ -101,9 +101,15 @@ def populate_admet_evidence(record, toxicology_result=None):
 
     metabolism = pk.get("metabolism") if isinstance(pk.get("metabolism"), dict) else {}
     target_metabolism = admet.setdefault("metabolism", {})
-    for source_key, target_key in (("metabolites", "metabolites"), ("metabolizing_enzymes", "enzymes")):
+    for source_key, target_key in (("metabolites", "metabolites"), ("metabolizing_enzymes", "enzymes"), ("metabolic_pathways", "metabolic_pathways")):
         values = metabolism.get(source_key)
         values = values if isinstance(values, list) else ([values] if values else [])
+        evidence_values = evidence_by_field.get(source_key, [])
+        evidence_values = evidence_values if isinstance(evidence_values, list) else [evidence_values]
+        values = list(values) + [
+            item.get("value") for item in evidence_values
+            if isinstance(item, dict) and item.get("value") is not None
+        ]
         destination = target_metabolism.setdefault(target_key, [])
         for item in values:
             before = len(destination)
