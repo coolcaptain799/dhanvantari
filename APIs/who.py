@@ -2,6 +2,8 @@ import re
 import requests
 from bs4 import BeautifulSoup
 
+from APIs.provider_errors import safe_exception_message
+
 
 WHO_BASE_URL = "https://atcddd.fhi.no"
 
@@ -25,7 +27,7 @@ def _get_html(url):
     except requests.RequestException as exc:
         return {
             "status": "error",
-            "message": str(exc),
+            "message": safe_exception_message("WHO ATC/DDD", exc),
             "url": url
         }
 
