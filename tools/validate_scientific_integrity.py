@@ -1,14 +1,15 @@
-"""Run the read-only scientific-integrity audit over local profile JSON and SQLite records."""
+"""Run a read-only scientific-integrity audit over profile JSON and SQLite/PostgreSQL records."""
 from __future__ import annotations
 
 import argparse
 import json
-import sqlite3
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from tools.database_audit import load_medicine_profiles, decode_stored_profile
 
 from engine.scientific_integrity import audit_profile_collection
 
@@ -25,7 +26,7 @@ def _decode_profile(path: Path):
     raise ValueError("profile is not valid UTF-16/UTF-8 JSON")
 
 
-def _load_profiles(root: Path, db_path: Path, explicit_paths: list[Path]):
+def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
     profiles = []
     errors = []
     paths = explicit_paths or [
@@ -43,33 +44,29 @@ def _load_profiles(root: Path, db_path: Path, explicit_paths: list[Path]):
         except Exception as exc:
             errors.append({"source": str(path), "error": str(exc), "kind": "profile_json"})
 
-    database = {"path": str(db_path), "exists": db_path.exists(), "records_loaded": 0}
-    if db_path.exists():
-        connection = sqlite3.connect(str(db_path))
+    database, rows, database_errors = load_medicine_profiles(
+        db_path, ROOT / "data" / "dhanvantari.db"
+    )
+    for row in rows:
+        profile_id = row.get("profile_id")
         try:
-            tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if "medicine_profiles" in tables:
-                columns = {row[1] for row in connection.execute("PRAGMA table_info(medicine_profiles)")}
-                if {"profile_id", "profile_json"}.issubset(columns):
-                    rows = connection.execute(
-                        "SELECT profile_id, profile_json FROM medicine_profiles ORDER BY profile_id"
-                    ).fetchall()
-                    for profile_id, raw in rows:
-                        try:
-                            profiles.append((f"database:{profile_id}", json.loads(raw)))
-                            database["records_loaded"] += 1
-                        except Exception as exc:
-                            errors.append({"source": f"database:{profile_id}", "error": str(exc), "kind": "database_profile"})
-        finally:
-            connection.close()
-
+            profiles.append((f"database:{profile_id}", decode_stored_profile(row.get("profile_json"))))
+            database["records_loaded"] += 1
+        except Exception as exc:
+            errors.append({
+                "source": f"database:{profile_id}",
+                "error": "profile_record_decode_failed",
+                "exception_type": type(exc).__name__,
+                "kind": "database_profile",
+            })
+    errors.extend(database_errors)
     return profiles, database, errors
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--db", type=Path, default=ROOT / "data" / "dhanvantari.db")
+    parser.add_argument("--db", default=None, help="Optional SQLite path or PostgreSQL URL; otherwise use DATABASE_URL / DHANVANTARI_DATABASE_URL")
     parser.add_argument("--profile", action="append", type=Path, default=[],
                         help="Optional profile JSON path; repeat to audit multiple files. By default, scan profile-named JSON files.")
     parser.add_argument("--output", type=Path, default=ROOT / "reports" / "scientific_integrity_audit.json")

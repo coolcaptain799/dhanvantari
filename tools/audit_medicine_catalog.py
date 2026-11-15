@@ -9,13 +9,16 @@ import argparse
 import json
 import math
 import re
-import sqlite3
 from collections import Counter
 from pathlib import Path
 
 # Supports both the established tools/ location and a root-level invocation.
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent if HERE.name.casefold() == "tools" else HERE
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tools.database_audit import load_medicine_profiles, decode_stored_profile
 DEFAULT_DB = ROOT / "data" / "dhanvantari.db"
 VALID_TYPES = {"active_ingredient", "product"}
 EXCLUDED_DIRS = {".venv", "venv", "__pycache__", ".pytest_cache", ".git", "node_modules"}
@@ -154,7 +157,7 @@ def _inventory_datasets(root: Path, source_errors: list, profiles=None):
     return datasets
 
 
-def audit_catalog(root=ROOT, db_path=DEFAULT_DB):
+def audit_catalog(root=ROOT, db_path=None):
     root = Path(root).resolve()
     records, source_errors = [], []
     for path in sorted(root.rglob("*.json")):
@@ -167,63 +170,48 @@ def audit_catalog(root=ROOT, db_path=DEFAULT_DB):
         except Exception as exc:
             source_errors.append({"source": str(path.relative_to(root)), "error": str(exc), "kind": "profile_json"})
 
-    db_path = Path(db_path)
-    database_inventory = {"path": str(db_path), "exists": db_path.exists(), "table_found": False, "records": 0}
-    if db_path.exists():
+    database_inventory, database_rows, database_errors = load_medicine_profiles(
+        db_path, DEFAULT_DB
+    )
+    source_errors.extend(database_errors)
+    for row_data in database_rows:
+        profile_id = row_data.get("profile_id")
+        row_type = row_data.get("profile_type")
+        canonical_name = row_data.get("canonical_name")
         try:
-            # Explicit close is required on Windows before temp DBs can be removed.
-            conn = sqlite3.connect(str(db_path))
-            try:
-                tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                if "medicine_profiles" in tables:
-                    database_inventory["table_found"] = True
-                    columns = {row[1] for row in conn.execute("PRAGMA table_info(medicine_profiles)")}
-                    audit_columns = [name for name in (
-                        "profile_id", "profile_type", "canonical_name", "normalized_name",
-                        "ingredient_rxnorm_id", "product_rxnorm_id", "pubchem_cid", "profile_json"
-                    ) if name in columns]
-                    rows = conn.execute(
-                        "SELECT " + ", ".join(audit_columns) + " FROM medicine_profiles ORDER BY canonical_name"
-                    ).fetchall()
-                    database_inventory["records"] = len(rows)
-                    for row in rows:
-                        row_data = dict(zip(audit_columns, row))
-                        profile_id = row_data["profile_id"]
-                        row_type = row_data["profile_type"]
-                        canonical_name = row_data["canonical_name"]
-                        try:
-                            profile = json.loads(row_data["profile_json"])
-                            item = _validate_profile(profile, f"database:{profile_id}")
-                            identity = profile.get("identity") if isinstance(profile, dict) else {}
-                            identity = identity if isinstance(identity, dict) else {}
-                            if item.get("profile_type") != row_type:
-                                item["issues"].append("database_profile_type_mismatch")
-                            if item.get("name") and item["name"].casefold() != canonical_name.casefold():
-                                item["issues"].append("database_canonical_name_mismatch")
-                            normalized_name = row_data.get("normalized_name")
-                            expected_normalized = _normalize_identity_name(canonical_name)
-                            if normalized_name is not None and _normalize_identity_name(normalized_name) != expected_normalized:
-                                item["issues"].append("database_normalized_name_mismatch")
-                            for column, identity_key in (
-                                ("ingredient_rxnorm_id", "ingredient_rxnorm_id"),
-                                ("product_rxnorm_id", "product_rxnorm_id"),
-                            ):
-                                if column in row_data and str(row_data.get(column) or "") != str(identity.get(identity_key) or ""):
-                                    item["issues"].append(f"database_{column}_mismatch")
-                            if "pubchem_cid" in row_data:
-                                identifiers = identity.get("other_identifiers")
-                                identifiers = identifiers if isinstance(identifiers, dict) else {}
-                                embedded_cid = identity.get("pubchem_cid") or identifiers.get("pubchem_cid") or identifiers.get("PubChem CID")
-                                if embedded_cid is not None and str(row_data.get("pubchem_cid") or "") != str(embedded_cid):
-                                    item["issues"].append("database_pubchem_cid_mismatch")
-                            item["valid"] = not item["issues"]
-                            records.append(item)
-                        except Exception as exc:
-                            source_errors.append({"source": f"database:{profile_id}", "error": str(exc), "kind": "database_profile"})
-            finally:
-                conn.close()
+            profile = decode_stored_profile(row_data.get("profile_json"))
+            item = _validate_profile(profile, f"database:{profile_id}")
+            identity = profile.get("identity") if isinstance(profile, dict) else {}
+            identity = identity if isinstance(identity, dict) else {}
+            if item.get("profile_type") != row_type:
+                item["issues"].append("database_profile_type_mismatch")
+            if item.get("name") and item["name"].casefold() != str(canonical_name or "").casefold():
+                item["issues"].append("database_canonical_name_mismatch")
+            normalized_name = row_data.get("normalized_name")
+            expected_normalized = _normalize_identity_name(canonical_name)
+            if normalized_name is not None and _normalize_identity_name(normalized_name) != expected_normalized:
+                item["issues"].append("database_normalized_name_mismatch")
+            for column, identity_key in (
+                ("ingredient_rxnorm_id", "ingredient_rxnorm_id"),
+                ("product_rxnorm_id", "product_rxnorm_id"),
+            ):
+                if column in row_data and str(row_data.get(column) or "") != str(identity.get(identity_key) or ""):
+                    item["issues"].append(f"database_{column}_mismatch")
+            if "pubchem_cid" in row_data:
+                identifiers = identity.get("other_identifiers")
+                identifiers = identifiers if isinstance(identifiers, dict) else {}
+                embedded_cid = identity.get("pubchem_cid") or identifiers.get("pubchem_cid") or identifiers.get("PubChem CID")
+                if embedded_cid is not None and str(row_data.get("pubchem_cid") or "") != str(embedded_cid):
+                    item["issues"].append("database_pubchem_cid_mismatch")
+            item["valid"] = not item["issues"]
+            records.append(item)
         except Exception as exc:
-            source_errors.append({"source": str(db_path), "error": str(exc), "kind": "database"})
+            source_errors.append({
+                "source": f"database:{profile_id}",
+                "error": "profile_record_decode_failed",
+                "exception_type": type(exc).__name__,
+                "kind": "database_profile",
+            })
 
     keys = Counter((r.get("profile_type"), r.get("rxnorm_id")) for r in records if r.get("rxnorm_id"))
     duplicate_ids = [{"profile_type": k[0], "rxnorm_id": k[1], "count": n} for k, n in keys.items() if n > 1]
@@ -231,7 +219,7 @@ def audit_catalog(root=ROOT, db_path=DEFAULT_DB):
     return {
         "audit_type": "read_only_profile_and_dataset_inventory",
         "project_root": str(root),
-        "scope": "all non-environment profile-named JSON files recursively, SQLite medicine_profiles table, and PubChem ADME dataset JSON files",
+        "scope": "all non-environment profile-named JSON files recursively, configured SQLite/PostgreSQL medicine_profiles table, and PubChem ADME dataset JSON files",
         "profile_count": len(records),
         "valid_profile_count": sum(r.get("valid", False) for r in records),
         "invalid_profile_count": sum(not r.get("valid", False) for r in records),
@@ -254,7 +242,7 @@ def audit_catalog(root=ROOT, db_path=DEFAULT_DB):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=DEFAULT_DB)
+    parser.add_argument("--db", default=None, help="Optional SQLite path or PostgreSQL URL; otherwise use DATABASE_URL / DHANVANTARI_DATABASE_URL")
     parser.add_argument("--output", type=Path, default=ROOT / "reports" / "medicine_catalog_audit.json")
     args = parser.parse_args()
     result = audit_catalog(ROOT, args.db)
