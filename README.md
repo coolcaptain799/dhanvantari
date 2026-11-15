@@ -102,3 +102,10 @@ For a fresh local setup, initialize the configured database schema with `python 
 ## Engineering checkpoint — 2026-11-14
 
 The current repository has advanced beyond the historical Step 5.30 baseline above. The current GitHub Actions workflow runs the full regression suite plus SQLite and PostgreSQL 16 integration checks. Verified run #50 (commit `1d2e332`) completed with 811 tests and 66 subtests passing, including PostgreSQL 16 migration/JSONB persistence/identity lookup. Subsequent commits are extending browser authentication and deployment hardening; consult the latest Actions run and `DEPLOYMENT_FREE_TIER_READINESS.md` for the current release boundary. CI success is not a claim of public deployment or clinical validation.
+
+## Deployment and scientific validation handoff — 2026-11-15
+
+For the current Render deployment procedure, external PostgreSQL configuration, free-tier caveats and post-deploy smoke tests, see [DEPLOYMENT_HANDOFF_RENDER_2026-11-15.md](DEPLOYMENT_HANDOFF_RENDER_2026-11-15.md). For the domain-by-domain scientific and clinical gap register, see [reports/CLINICAL_SCIENTIFIC_VALIDATION_MATRIX_2026-11-15.md](reports/CLINICAL_SCIENTIFIC_VALIDATION_MATRIX_2026-11-15.md) and the [source-grounded paracetamol/acetaminophen and ibuprofen review](reports/SCIENTIFIC_SOURCE_REVIEW_ACETAMINOPHEN_IBUPROFEN_2026-11-15.md).
+
+The latest inventory contains two structurally valid profiles; ADMET and six special-population domains remain unassessed in both. Use this branch for a controlled demonstration only after deployment smoke tests pass. Do not store patient-identifiable data or describe the platform as clinically validated or production-certified.
+
