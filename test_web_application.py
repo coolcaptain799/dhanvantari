@@ -397,6 +397,36 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
             self.assertEqual(raised.exception.code, 401)
 
 
+    def test_session_secret_is_independent_from_api_token(self):
+        from webapp.server import _make_session_token, _session_secret, _valid_session_token
+
+        env = {
+            "DHANVANTARI_API_TOKEN": "a" * 40,
+        }
+        with patch.dict(os.environ, env, clear=True):
+            self.assertEqual(_session_secret(), b"")
+            with self.assertRaises(RuntimeError):
+                _make_session_token()
+            self.assertFalse(_valid_session_token("not-a-session"))
+
+    def test_session_signing_requires_dedicated_secret_of_minimum_length(self):
+        from webapp.server import _make_session_token, _session_secret, _valid_session_token
+
+        with patch.dict(os.environ, {
+            "DHANVANTARI_API_TOKEN": "a" * 64,
+            "DHANVANTARI_SESSION_SECRET": "short",
+        }, clear=True):
+            self.assertEqual(_session_secret(), b"")
+            with self.assertRaises(RuntimeError):
+                _make_session_token()
+
+        with patch.dict(os.environ, {
+            "DHANVANTARI_API_TOKEN": "a" * 64,
+            "DHANVANTARI_SESSION_SECRET": "s" * 40,
+        }, clear=True):
+            token = _make_session_token()
+            self.assertTrue(_valid_session_token(token))
+
     def test_browser_login_rate_limits_repeated_incorrect_passwords(self):
         from webapp.server import _LOGIN_ATTEMPTS, _LOGIN_ATTEMPTS_LOCK
         env = {
