@@ -288,7 +288,7 @@ def get_synonyms_by_cid(cid):
 
         return {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
@@ -343,7 +343,7 @@ def get_properties_by_cid(cid):
 
         return {
             "status": "error",
-            "message": str(e)
+            "message": safe_exception_message("PubChem", e)
         }
 
 
