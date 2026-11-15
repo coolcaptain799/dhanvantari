@@ -13,7 +13,7 @@ _METADATA_KEYS = {
     "schema_version", "status", "data_status", "prediction_status",
     "retrieval_status", "source", "source_url", "source_status",
     "source_statuses", "source_assessment", "source_priority",
-    "source_count", "source_status_counts", "evidence", "provenance",
+    "source_count", "source_status_counts", "provenance",
     "descriptor_metadata", "interpretation_policy", "confidence",
     "data_coverage", "populated_fields", "populated_field_count",
     "other_identifiers", "message", "errors", "warnings",
