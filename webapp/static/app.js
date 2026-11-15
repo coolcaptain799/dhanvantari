@@ -716,9 +716,11 @@
   function renderPkDashboard(record) {
     const target = $('pk-parameter-grid');
     const timeline = $('pk-timeline');
-    if (!target || !timeline) return;
+    const observationsTarget = $('pk-observation-list');
+    if (!target || !timeline || !observationsTarget) return;
     target.replaceChildren();
     timeline.replaceChildren();
+    observationsTarget.replaceChildren();
     const pk = record?.pharmacology?.pharmacokinetics || {};
     const absorption = pk.absorption || {};
     const distribution = pk.distribution || {};
@@ -742,11 +744,71 @@
         appendTextElement(marker, 'span', formatDisplayValue(value), '');
         timeline.append(marker);
       });
-      $('pk-visual-note').textContent = 'Evidence markers show reported PK parameters, not a simulated plasma concentration curve. A concentration-time curve is not fabricated; it requires source-linked numeric concentration/time observations.';
     } else {
-      timeline.innerHTML = '<div class="empty-state">No quantitative PK time markers were returned. A concentration-time curve is not fabricated.</div>';
-      $('pk-visual-note').textContent = 'The profile may contain narrative PK evidence below. Numeric graphing is withheld until source-linked values are available.';
+      timeline.innerHTML = '<div class="empty-state">No quantitative PK time markers were returned.</div>';
     }
+
+    const quantitative = Array.isArray(pk.quantitative_parameters) ? pk.quantitative_parameters : [];
+    appendTextElement(observationsTarget, 'h4', 'Source-linked quantitative PK observations', '');
+    if (!quantitative.length) {
+      appendTextElement(observationsTarget, 'p', 'No structured quantitative PK observations were returned for this medicine. Narrative PK evidence may still be available in the ADME sections.', 'empty-state');
+    } else {
+      for (const observation of quantitative.slice(0, 30)) {
+        const card = document.createElement('article');
+        card.className = 'pk-observation-card';
+        appendTextElement(card, 'strong', formatDisplayValue(observation.parameter || observation.label || 'PK parameter'), '');
+        appendTextElement(card, 'div', formatDisplayValue(observation.value) + (observation.unit ? ' ' + observation.unit : ''), 'pk-observation-value');
+        const context = [
+          observation.source || 'Source not supplied',
+          observation.evidence_type,
+          observation.route ? 'Route: ' + observation.route : null,
+          observation.formulation ? 'Formulation: ' + observation.formulation : null,
+          observation.population ? 'Population: ' + observation.population : null,
+          observation.dose ? 'Dose: ' + observation.dose : null
+        ].filter(Boolean);
+        appendTextElement(card, 'small', context.join(' · '), 'muted small');
+        if (observation.source_text || observation.reference_raw || observation.source_doi) {
+          const details = document.createElement('details');
+          appendTextElement(details, 'summary', 'View source wording and reference', '');
+          if (observation.source_text) appendTextElement(details, 'p', observation.source_text, 'body-copy');
+          if (observation.reference_raw || observation.source_doi) appendTextElement(details, 'small', [observation.reference_raw, observation.source_doi].filter(Boolean).join(' · '), 'muted small');
+          card.append(details);
+        }
+        observationsTarget.append(card);
+      }
+    }
+
+    const evidenceByField = pk.evidence && typeof pk.evidence === 'object' ? pk.evidence : {};
+    const evidenceRows = [];
+    for (const [field, items] of Object.entries(evidenceByField)) {
+      const list = Array.isArray(items) ? items : [items];
+      for (const item of list) {
+        if (item && typeof item === 'object' && (item.value != null || item.text)) {
+          evidenceRows.push({ field, ...item });
+        }
+      }
+    }
+    appendTextElement(observationsTarget, 'h4', 'Field-level ADME evidence and provenance', '');
+    if (!evidenceRows.length) {
+      appendTextElement(observationsTarget, 'p', 'No separate field-level ADME evidence records were attached to this profile.', 'empty-state');
+    } else {
+      for (const evidence of evidenceRows.slice(0, 36)) {
+        const card = document.createElement('article');
+        card.className = 'pk-evidence-row';
+        appendTextElement(card, 'strong', evidence.field.replaceAll('_', ' '), '');
+        appendTextElement(card, 'p', formatDisplayValue(evidence.value != null ? evidence.value : evidence.text) + (evidence.unit ? ' ' + evidence.unit : ''), 'body-copy');
+        appendTextElement(card, 'small', [evidence.source || 'Source not supplied', evidence.evidence_type, evidence.route ? 'Route: ' + evidence.route : null, evidence.formulation ? 'Formulation: ' + evidence.formulation : null, evidence.population ? 'Population: ' + evidence.population : null].filter(Boolean).join(' · '), 'muted small');
+        if (evidence.reference_raw || evidence.source_doi || evidence.source_text) {
+          const details = document.createElement('details');
+          appendTextElement(details, 'summary', 'Evidence context', '');
+          if (evidence.source_text) appendTextElement(details, 'p', evidence.source_text, 'body-copy');
+          appendTextElement(details, 'small', [evidence.reference_raw, evidence.source_doi].filter(Boolean).join(' · '), 'muted small');
+          card.append(details);
+        }
+        observationsTarget.append(card);
+      }
+    }
+    $('pk-visual-note').textContent = 'A concentration-time curve is not fabricated; it requires source-linked numeric concentration/time observations. The values above retain their source and context.';
   }
 
   function collectAdmetFacts(value, prefix = '', depth = 0, output = []) {
