@@ -836,7 +836,7 @@
       return output;
     }
     if (typeof value === 'object') {
-      const ignored = new Set(['evidence', 'status', 'data_status', 'source_priority', 'schema_version', 'interpretation_policy', 'prediction_status', 'retrieval_status']);
+      const ignored = new Set(['status', 'data_status', 'source_priority', 'schema_version', 'interpretation_policy', 'prediction_status', 'retrieval_status']);
       for (const [key, item] of Object.entries(value)) {
         if (ignored.has(key) || item == null || output.length >= 8) continue;
         const label = key.replaceAll('_', ' ');
