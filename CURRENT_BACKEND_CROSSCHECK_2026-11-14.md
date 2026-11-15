@@ -30,7 +30,7 @@ Several top-level audit documents are dated November 12 and describe an earlier 
 
 ## Bottom line
 
-The backend has a substantial implemented foundation and the latest main/PR CI pipelines are green. It is **not accurate to call the whole backend complete, clinically validated, or production-ready** until the open provenance PR is integrated and the live-provider, hosted-deployment, security/operations, catalog-wide and independent clinical validation items above are closed with evidence.
+The backend has a substantial implemented foundation. PR #14 and PR #16 add conservative ADME species/population context safeguards; PR #16 CI run #135 passed before merge. The post-merge main CI must be checked separately. It is **not accurate to call the whole backend complete, clinically validated, or production-ready** until live-provider, hosted-deployment, security/operations, catalog-wide and independent clinical validation items above are closed with evidence.
 
 
 ## Combined follow-up audit — 2026-11-15
