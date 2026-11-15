@@ -579,7 +579,7 @@
       ['InChI Key', findFirstValue([chemistry], ['inchikey', 'inchi_key'])],
       ['XLogP / LogP', findFirstValue([physchem, chemistry], ['xlogp', 'logp'])],
       ['pKa', findFirstValue([physchem], ['pka', 'pka_values', 'acidic_pka'])],
-      ['H-bond donors / acceptors', findFirstValue([physchem], ['h_bond_donors', 'hydrogen_bond_donors']) != null ? findFirstValue([physchem], ['h_bond_donors', 'hydrogen_bond_donors']) : null],
+      ['H-bond donors / acceptors', (() => { const donors = findFirstValue([physchem], ['hydrogen_bond_donors', 'hydrogen_bond_donor_count', 'h_bond_donors']); const acceptors = findFirstValue([physchem], ['hydrogen_bond_acceptors', 'hydrogen_bond_acceptor_count', 'h_bond_acceptors']); return donors == null && acceptors == null ? null : 'Donors: ' + formatDisplayValue(donors) + ' · Acceptors: ' + formatDisplayValue(acceptors); })()],
       ['Topological polar surface area', findFirstValue([physchem], ['tpsa', 'topological_polar_surface_area'])],
       ['Solubility', findFirstValue([physical, physchem], ['solubility', 'water_solubility'])],
       ['Melting point', findFirstValue([physical], ['melting_point', 'melting_point_c'])],
@@ -598,29 +598,55 @@
     const pd = pharmacology.pharmacodynamics || {};
     const moa = pharmacology.mechanism_of_action || {};
     const pathways = record.mechanism_pathway || {};
-    const summary = findFirstValue([pd, moa], ['mechanism_summary', 'summary', 'mechanism_of_action', 'therapeutic_effect', 'description']);
+    const summary = findFirstValue([moa, pd], ['mechanism_summary', 'summary', 'therapeutic_effect', 'physiological_effect', 'cellular_effect', 'molecular_process']);
     if (summary) appendTextElement(target, 'p', formatDisplayValue(summary), 'body-copy');
-    const mechanisms = Array.isArray(pd.mechanisms) ? pd.mechanisms : (Array.isArray(moa.mechanisms) ? moa.mechanisms : []);
-    for (const mechanism of mechanisms.slice(0, 8)) {
+
+    const mechanismRecords = [];
+    for (const source of [pd.chembl, pd.dailymed, pd.moa_source_results, moa.source_results]) {
+      if (!source || typeof source !== 'object') continue;
+      const list = Array.isArray(source.mechanisms) ? source.mechanisms : [];
+      for (const item of list) if (item && !mechanismRecords.some(existing => JSON.stringify(existing) === JSON.stringify(item))) mechanismRecords.push(item);
+    }
+    for (const mechanism of mechanismRecords.slice(0, 8)) {
       const card = document.createElement('div');
       card.className = 'evidence-card';
       appendTextElement(card, 'strong', formatDisplayValue(mechanism.mechanism_of_action || mechanism.name || mechanism), '');
       if (mechanism.target) appendTextElement(card, 'p', 'Target: ' + formatDisplayValue(mechanism.target.preferred_name || mechanism.target.name || mechanism.target), 'muted small');
-      if (mechanism.source) appendTextElement(card, 'small', 'Source: ' + mechanism.source + (mechanism.evidence_type ? ' · ' + mechanism.evidence_type : ''), 'muted small');
+      if (mechanism.source || mechanism.evidence_type) appendTextElement(card, 'small', [mechanism.source, mechanism.evidence_type].filter(Boolean).join(' · '), 'muted small');
       target.append(card);
     }
-    const targets = Array.isArray(pd.targets) ? pd.targets : (Array.isArray(moa.targets) ? moa.targets : []);
-    for (const item of targets.slice(0, 6)) {
+
+    const targets = [];
+    for (const item of [...(Array.isArray(pharmacology.targets) ? pharmacology.targets : []), ...(Array.isArray(pd.targets) ? pd.targets : []), ...(Array.isArray(moa.targets) ? moa.targets : [])]) {
+      if (item && !targets.some(existing => JSON.stringify(existing) === JSON.stringify(item))) targets.push(item);
+    }
+    for (const item of targets.slice(0, 8)) {
       const line = document.createElement('div');
       line.className = 'fact-tile';
       appendTextElement(line, 'span', 'Molecular target', '');
       appendTextElement(line, 'strong', formatDisplayValue(item.preferred_name || item.name || item.target_chembl_id || item), '');
-      if (item.organism) appendTextElement(line, 'small', 'Organism: ' + item.organism, '');
+      const context = [item.target_type, item.organism, item.source].filter(Boolean).join(' · ');
+      if (context) appendTextElement(line, 'small', context, '');
       target.append(line);
     }
-    const pathwayNodes = Array.isArray(pathways.nodes) ? pathways.nodes : [];
-    if (pathwayNodes.length) appendTextElement(target, 'p', 'Evidence-linked pathway nodes: ' + pathwayNodes.length, 'muted small');
-    if (!target.children.length) target.innerHTML = '<div class="empty-state">No explicit pharmacodynamic mechanism or target evidence was returned. The mechanism is unknown in this profile; it is not inferred from the therapeutic class.</div>';
+
+    const nodes = Array.isArray(pathways.nodes) ? pathways.nodes : [];
+    const edges = Array.isArray(pathways.edges) ? pathways.edges : [];
+    if (nodes.length) {
+      appendTextElement(target, 'h4', 'Evidence-linked biological pathway', '');
+      const pathway = document.createElement('div');
+      pathway.className = 'pathway-evidence-list';
+      for (const node of nodes.slice(0, 12)) {
+        const label = node.label || node.name || node.id || 'Unlabelled pathway node';
+        appendTextElement(pathway, 'div', formatDisplayValue(label) + (node.biological_scale ? ' · ' + node.biological_scale : ''), 'pathway-node');
+      }
+      for (const edge of edges.slice(0, 12)) {
+        const relation = edge.relationship || edge.type || 'linked to';
+        appendTextElement(pathway, 'div', formatDisplayValue(edge.source_node || edge.from || '?') + ' → ' + relation + ' → ' + formatDisplayValue(edge.target_node || edge.to || '?'), 'muted small');
+      }
+      target.append(pathway);
+    }
+    if (!target.children.length) target.innerHTML = '<div class="empty-state">No explicit pharmacodynamic mechanism, target or evidence-linked pathway was returned. The mechanism is unknown in this profile; it is not inferred from the therapeutic class.</div>';
   }
 
   const journeySteps = [
@@ -723,23 +749,59 @@
     }
   }
 
+  function collectAdmetFacts(value, prefix = '', depth = 0, output = []) {
+    if (value == null || depth > 3 || output.length >= 8) return output;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      const text = String(value).trim();
+      if (text && !['not_assessed', 'not_reported', 'not_available', 'unknown', 'no_evidence'].includes(text.toLowerCase())) {
+        output.push((prefix ? prefix + ': ' : '') + text);
+      }
+      return output;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (output.length >= 8) break;
+        collectAdmetFacts(item, prefix, depth + 1, output);
+      }
+      return output;
+    }
+    if (typeof value === 'object') {
+      const ignored = new Set(['evidence', 'status', 'data_status', 'source_priority', 'schema_version', 'interpretation_policy', 'prediction_status', 'retrieval_status']);
+      for (const [key, item] of Object.entries(value)) {
+        if (ignored.has(key) || item == null || output.length >= 8) continue;
+        const label = key.replaceAll('_', ' ');
+        collectAdmetFacts(item, prefix ? prefix + ' · ' + label : label, depth + 1, output);
+      }
+    }
+    return output;
+  }
+
   function renderAdmetDetails(record) {
     const target = $('admet-detail-content');
     if (!target) return;
     target.replaceChildren();
     const admet = record.admet || {};
-    const domains = ['absorption','distribution','metabolism','excretion','toxicity'];
-    for (const domain of domains) {
-      const value = admet[domain];
+    const labels = [
+      ['absorption', 'Absorption'],
+      ['distribution', 'Distribution'],
+      ['metabolism', 'Metabolism'],
+      ['excretion', 'Excretion'],
+      ['toxicity', 'Toxicity']
+    ];
+    const predictionStatus = admet.prediction_status || 'not_assessed';
+    for (const [key, label] of labels) {
+      const value = admet[key];
       const item = document.createElement('div');
       item.className = 'adme-item';
       const title = document.createElement('strong');
-      title.textContent = domain.charAt(0).toUpperCase() + domain.slice(1);
+      title.textContent = label;
       const text = document.createElement('span');
-      text.textContent = value == null ? 'Not assessed / not reported in this profile.' : formatDisplayValue(value);
+      const facts = collectAdmetFacts(value);
+      text.textContent = facts.length ? facts.join(' · ') : 'Not assessed / no substantive evidence returned for this domain.';
       item.append(title, text);
       target.append(item);
     }
+    appendTextElement(target, 'p', 'Overall ADMET prediction status: ' + formatDisplayValue(predictionStatus), 'muted small');
   }
 
   function renderScientificExperience(record) {
