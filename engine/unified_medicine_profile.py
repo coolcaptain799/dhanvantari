@@ -1,31 +1,53 @@
 """Unified, non-inferential summary for Dhanvantari medicine profiles.
 
-This module reports whether profile domains contain returned data. It does not
-interpret missing data as a negative finding or make clinical recommendations.
+Domain coverage counts substantive scientific content only. Retrieval status,
+provenance wrappers, schema metadata and interpretation policies are not
+scientific findings and must never make an unassessed domain appear available.
 """
 from __future__ import annotations
 
 from typing import Any
 
 
+_METADATA_KEYS = {
+    "schema_version", "status", "data_status", "prediction_status",
+    "retrieval_status", "source", "source_url", "source_status",
+    "source_statuses", "source_assessment", "source_priority",
+    "source_count", "source_status_counts", "evidence", "provenance",
+    "descriptor_metadata", "interpretation_policy", "confidence",
+    "data_coverage", "populated_fields", "populated_field_count",
+    "other_identifiers", "message", "errors", "warnings",
+}
+_EMPTY_STATUS_VALUES = {
+    "", "not_assessed", "not_available", "not_reported", "unknown",
+    "none", "no_evidence", "not_found", "not_applicable",
+    "retrieval_incomplete", "unassessed",
+}
+
+
 def _present(value: Any) -> bool:
-    if value is None or value == "":
+    """Return True only for substantive values, ignoring metadata recursively."""
+    if value is None:
         return False
     if isinstance(value, dict):
-        return any(_present(item) for item in value.values())
+        return any(
+            key not in _METADATA_KEYS and _present(item)
+            for key, item in value.items()
+        )
     if isinstance(value, (list, tuple, set)):
         return any(_present(item) for item in value)
     if isinstance(value, str):
-        return bool(value.strip()) and value.strip().lower() not in {
-            "not_assessed", "not_available", "not_reported", "unknown", "none"
-        }
+        return value.strip().casefold() not in _EMPTY_STATUS_VALUES
     return True
 
 
 def _domain(value: Any) -> dict:
     if not isinstance(value, dict):
         value = {}
-    populated = [key for key, item in value.items() if _present(item)]
+    populated = [
+        key for key, item in value.items()
+        if key not in _METADATA_KEYS and _present(item)
+    ]
     return {
         "status": "available" if populated else "not_reported",
         "populated_fields": populated,
@@ -42,7 +64,6 @@ def build_unified_medicine_profile_summary(record: dict) -> dict:
     safety = record.get("safety") if isinstance(record.get("safety"), dict) else {}
     evidence = record.get("evidence") if isinstance(record.get("evidence"), dict) else {}
     chemistry = record.get("chemistry") if isinstance(record.get("chemistry"), dict) else {}
-    clinical = record.get("clinical_information") if isinstance(record.get("clinical_information"), dict) else {}
 
     domains = {
         "identity": _domain(record.get("identity")),

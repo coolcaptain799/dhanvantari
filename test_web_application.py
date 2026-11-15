@@ -106,6 +106,20 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("journey-particle", stylesheet)
         self.assertIn("A concentration-time curve is not fabricated", javascript)
 
+
+    def test_metadata_only_admet_is_not_presented_as_available(self):
+        from engine.unified_medicine_profile import build_unified_medicine_profile_summary
+        record = {
+            "admet": {
+                "prediction_status": "not_assessed",
+                "interpretation_policy": {"missing_values_are_not_negative_findings": True},
+                "absorption": {"permeability": [], "transporters": [], "evidence": []},
+                "toxicity": {"data_status": "not_assessed", "hepatotoxicity": [], "evidence": []},
+            }
+        }
+        summary = build_unified_medicine_profile_summary(record)
+        self.assertEqual(summary["domains"]["admet"]["status"], "not_reported")
+
     def test_combination_ddi_controls_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR
