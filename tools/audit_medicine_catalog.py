@@ -19,6 +19,7 @@ import sys
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from tools.database_audit import load_medicine_profiles, decode_stored_profile
+from engine.scientific_integrity import audit_scientific_integrity, SPECIAL_POPULATION_DOMAINS
 DEFAULT_DB = ROOT / "data" / "dhanvantari.db"
 VALID_TYPES = {"active_ingredient", "product"}
 EXCLUDED_DIRS = {".venv", "venv", "__pycache__", ".pytest_cache", ".git", "node_modules"}
@@ -71,12 +72,23 @@ def _validate_profile(profile, source):
         issues.append("admet_domain_missing")
     issues.extend(item["issue"] + ":" + item["path"] for item in _walk(profile))
     rx = identity.get("ingredient_rxnorm_id") if profile_type == "active_ingredient" else identity.get("product_rxnorm_id")
+    scientific_audit = audit_scientific_integrity(profile, source)
+    populations = profile.get("special_populations")
+    populations = populations if isinstance(populations, dict) else {}
     return {
         "source": source, "name": name.strip() if isinstance(name, str) else None,
         "profile_type": profile_type, "rxnorm_id": str(rx) if rx is not None else None,
         "valid": not issues, "issues": issues,
         "admet_status": (profile.get("admet") or {}).get("prediction_status") if isinstance(profile.get("admet"), dict) else None,
-        "special_population_unassessed": [k for k, v in (profile.get("special_populations") or {}).items() if v is None] if isinstance(profile.get("special_populations"), dict) else [],
+        "special_population_unassessed": [
+            domain for domain in SPECIAL_POPULATION_DOMAINS
+            if domain not in populations or populations.get(domain) is None
+        ],
+        "scientific_coverage_gaps": scientific_audit["coverage_gaps"],
+        "evidence_record_count": scientific_audit["evidence_record_count"],
+        "traceable_evidence_count": scientific_audit["traceable_evidence_count"],
+        "evidence_status_counts": scientific_audit["evidence_status_counts"],
+        "scientific_validity_assessed": False,
     }
 
 
