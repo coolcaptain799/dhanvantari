@@ -69,3 +69,5 @@ A feature is not complete merely because a code path or section exists. It is co
 ## Release boundary
 
 Dhanvantari remains an educational and research information platform. It is not clinically validated and must not be presented as a medical device, prescribing authority or patient-specific treatment system. Use synthetic/de-identified data in demonstrations until the relevant reviews and operational controls are complete.
+
+This audit is a living release checklist and must be updated with test run IDs and hosted smoke-test evidence as work closes.
