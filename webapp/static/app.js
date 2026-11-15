@@ -654,7 +654,11 @@
     $('journey-step-count').textContent = 'Step ' + (activeJourneyStep + 1) + ' of ' + journeySteps.length;
     $('journey-progress-fill').style.width = ((activeJourneyStep + 1) / journeySteps.length * 100) + '%';
     const particle = $('journey-particle');
-    if (particle) particle.style.left = (8 + activeJourneyStep * 16.8) + '%';
+    const journeyCoordinates = [[450,77],[450,132],[438,190],[478,204],[488,151],[420,225]];
+    if (particle) {
+      particle.setAttribute('cx', String(journeyCoordinates[activeJourneyStep][0]));
+      particle.setAttribute('cy', String(journeyCoordinates[activeJourneyStep][1]));
+    }
     $('journey-prev').disabled = activeJourneyStep === 0;
     $('journey-next').disabled = activeJourneyStep === journeySteps.length - 1;
   }
