@@ -55,6 +55,37 @@ class TestPubChemCatalogDatasetCoverage(unittest.TestCase):
                 self.assertIsInstance(record.get("RecordNumber"), int)
                 self.assertTrue(str(record.get("RecordTitle", "")).strip())
 
+    @staticmethod
+    def _identity_token(value):
+        import re
+        tokens = re.findall(r"[a-z0-9]+", str(value).casefold())
+        return tokens[0] if tokens else ""
+
+    def test_dataset_filename_matches_pubchem_record_title_identity(self):
+        """Catch a valid JSON payload stored under the wrong medicine filename."""
+        for path, record, *_ in self.loaded:
+            with self.subTest(dataset=path.name):
+                filename_identity = path.name.removeprefix("pubchem_").removesuffix("_adme.json")
+                self.assertEqual(
+                    self._identity_token(record.get("RecordTitle", "")),
+                    self._identity_token(filename_identity),
+                    msg=(
+                        f"Dataset filename {path.name!r} does not match "
+                        f"PubChem RecordTitle {record.get('RecordTitle')!r}"
+                    ),
+                )
+
+    def test_pubchem_record_numbers_are_unique_across_catalog_datasets(self):
+        record_numbers = [
+            record["RecordNumber"]
+            for _, record, *_ in self.loaded
+        ]
+        self.assertEqual(
+            len(record_numbers),
+            len(set(record_numbers)),
+            msg="Multiple medicine dataset files point to the same PubChem CID",
+        )
+
     def test_each_dataset_runs_through_adme_extraction(self):
         for path, record, extracted, mapped, evidence in self.loaded:
             with self.subTest(dataset=path.name):
