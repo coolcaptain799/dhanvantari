@@ -69,7 +69,7 @@ def _extract_xml_text(label):
             try:
                 return _get_xml(xml_url), None
             except Exception as exc:
-                return None, str(exc)
+                return None, safe_exception_message("DailyMed", exc)
 
     return None, "No XML content found in DailyMed label."
 
@@ -146,7 +146,7 @@ def get_spls_by_rxcui(rxnorm_id, page=1, page_size=20):
             "status": "error",
             "search_type": "rxcui",
             "search_value": str(rxnorm_id),
-            "message": str(exc),
+            "message": safe_exception_message("DailyMed", exc),
             "data": []
         }
 
@@ -187,7 +187,7 @@ def search_spls_by_generic_name(generic_name, page=1, page_size=20):
             "status": "error",
             "search_type": "generic_name",
             "search_value": generic_name,
-            "message": str(exc),
+            "message": safe_exception_message("DailyMed", exc),
             "data": []
         }
 
@@ -240,7 +240,7 @@ def get_spl_by_setid(set_id):
         return {
             "status": "error",
             "set_id": str(set_id),
-            "message": str(exc)
+            "message": safe_exception_message("DailyMed", exc)
         }
 
 
@@ -289,7 +289,7 @@ def get_spl_version_history(set_id, page=1, page_size=100):
         return {
             "status": "error",
             "set_id": str(set_id),
-            "message": str(exc),
+            "message": safe_exception_message("DailyMed", exc),
             "data": [],
         }
 
@@ -413,7 +413,7 @@ def get_spl_version_by_setid(set_id, version):
             "status": "error",
             "set_id": str(set_id),
             "spl_version": str(version),
-            "message": str(exc),
+            "message": safe_exception_message("DailyMed", exc),
         }
 
 
