@@ -68,3 +68,13 @@ After this checkpoint was first prepared, PR #14 and PR #16 were merged into `ma
 - Regression coverage was added for both mixed-context cases. PR #16 CI run #43692168416 (run #135) passed before merge.
 - These changes reduce false context assignments during ADME comparisons. They do not verify the underlying ADME values or replace source-level scientific review.
 - A fresh post-merge main-branch CI run is required and should be recorded before final release packaging.
+
+
+## Initial source-grounded reference-medicine review — 2026-11-15
+
+A first external source review has been added at [reports/SCIENTIFIC_SOURCE_REVIEW_ACETAMINOPHEN_IBUPROFEN_2026-11-15.md](reports/SCIENTIFIC_SOURCE_REVIEW_ACETAMINOPHEN_IBUPROFEN_2026-11-15.md).
+
+- Acetaminophen: FDA safety guidance and a specific 500 mg DailyMed OTC label were reviewed. Product-specific label facts are not generalized to every formulation or jurisdiction.
+- Ibuprofen: DailyMed prescription-tablet PK information and a separate product label's cardiovascular, GI, renal and pregnancy warnings were reviewed.
+- The review explicitly records which scientific claims remain unestablished and the metadata needed before numeric evidence can be compared.
+- This is a source-location and claim-scope review, not a completed profile correction, comprehensive literature review or independent clinical sign-off. Existing profile ADMET and special-population gaps remain open.
