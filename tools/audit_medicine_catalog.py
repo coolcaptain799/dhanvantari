@@ -133,11 +133,14 @@ def _inventory_datasets(root: Path, source_errors: list, profiles=None):
                 normalized_file_name = _normalize_identity_name(filename_name)
                 normalized_title = _normalize_identity_name(record_title)
                 matched_profile = profile_names.get(normalized_file_name)
-                identity_match = bool(normalized_file_name and normalized_title and (
-                    normalized_file_name == normalized_title
-                    or normalized_file_name in normalized_title
-                    or normalized_title in normalized_file_name
-                ))
+                # Dataset filenames are hints, not identity evidence. Require
+                # an exact normalized title match; substring matches can silently
+                # associate distinct medicines (for example, "met" and "metformin").
+                identity_match = bool(
+                    normalized_file_name
+                    and normalized_title
+                    and normalized_file_name == normalized_title
+                )
                 # Count PubChem compound records, not top-level JSON keys.
                 # A normal PUG-View response is a mapping with one "Record"
                 # object; len(value) would count wrapper keys and overstate
