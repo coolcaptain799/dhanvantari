@@ -31,6 +31,48 @@ class UnifiedMedicineProfileSummaryTests(unittest.TestCase):
         self.assertEqual(summary["domains"]["admet"]["status"], "not_reported")
         self.assertTrue(summary["interpretation_policy"]["missing_data_is_not_a_negative_finding"])
 
+
+    def test_metadata_only_admet_and_pd_do_not_count_as_scientific_coverage(self):
+        record = {
+            "admet": {
+                "prediction_status": "not_assessed",
+                "interpretation_policy": {
+                    "predictions_are_not_experimental_measurements": True,
+                    "missing_values_are_not_negative_findings": True,
+                },
+                "absorption": {"permeability": [], "transporters": [], "evidence": []},
+                "toxicity": {"data_status": "not_assessed", "hepatotoxicity": [], "evidence": []},
+            },
+            "pharmacology": {
+                "pharmacodynamics": {
+                    "status": "not_assessed",
+                    "data_coverage": {"mechanism_evidence": "not_assessed"},
+                    "interpretation_policy": {"missing_values_are_not_negative_findings": True},
+                    "chembl": {"status": "no_evidence", "mechanisms": [], "message": "No evidence"},
+                    "dailymed": {"status": "error", "message": "Provider unavailable"},
+                }
+            },
+        }
+        summary = build_unified_medicine_profile_summary(record)
+        self.assertEqual(summary["domains"]["admet"]["status"], "not_reported")
+        self.assertEqual(summary["domains"]["pharmacodynamics"]["status"], "not_reported")
+
+    def test_substantive_admet_observation_counts_as_available(self):
+        record = {
+            "admet": {
+                "prediction_status": "partial",
+                "absorption": {
+                    "permeability": [{"endpoint": "Caco-2", "value": "high", "source": "PubChem"}],
+                    "transporters": [],
+                    "evidence": [{"source": "PubChem"}],
+                },
+                "toxicity": {"data_status": "not_assessed", "hepatotoxicity": [], "evidence": []},
+            }
+        }
+        summary = build_unified_medicine_profile_summary(record)
+        self.assertEqual(summary["domains"]["admet"]["status"], "available")
+        self.assertEqual(summary["domains"]["admet"]["populated_fields"], ["absorption"])
+
     def test_empty_profile_does_not_claim_negative_findings(self):
         summary = build_unified_medicine_profile_summary({})
         self.assertEqual(summary["overall_status"], "not_assessed")
