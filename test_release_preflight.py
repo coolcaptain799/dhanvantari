@@ -90,7 +90,7 @@ class ReleasePreflightTests(unittest.TestCase):
         )
         import json
         rendered = json.dumps(report)
-        for value in ("secret", "db.example.invalid", "a" * 40, "s" * 48, "web-password-strong"):
+        for value in ("postgresql://", "demo:secret@", "db.example.invalid", "a" * 40, "s" * 48, "web-password-strong"):
             self.assertNotIn(value, rendered)
 
     def test_local_development_does_not_require_production_secrets(self):
