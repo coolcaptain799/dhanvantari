@@ -2,7 +2,7 @@
 
 ## Executive status
 
-The current `main` branch includes merged PR #9 (catalog inventory count correction) and PR #10 (clinical safety retrieval completeness correction). The post-merge GitHub Actions run on commit `f24ec8288a33f94a24d2d654339390e995449e53` completed successfully.
+The current `main` branch includes merged PR #9 (catalog inventory count correction), PR #10 (clinical safety retrieval completeness correction), and PR #11 (submission-readiness documentation). The post-merge GitHub Actions run #43686051479 on commit `398fc2ebac399b0b07d73aeb9e995b13c1723baa` completed successfully.
 
 This checkpoint is a repository-based audit. It is not a live hosted-site test, independent scientific review, pharmacist sign-off, or production certification.
 
@@ -40,7 +40,7 @@ Dhanvantari is a medicine information and evidence-traceability platform that ag
 
 | Check | Current evidence | Status |
 |---|---|---|
-| Main branch regression | Post-merge CI run on `f24ec828` successful | Passed |
+| Main branch regression | Post-merge CI run #43686051479 on `398fc2eb` successful | Passed |
 | PubChem inventory counting | Actual `Record` entries counted; regression tests added | Passed in PR CI |
 | Partial label retrieval semantics | Partial source failures are surfaced explicitly; regression tests added | Passed in PR CI |
 | Complete profile catalogue | 2 profiles inventoried; 8 dataset-only entries are not complete profiles | Limited |
