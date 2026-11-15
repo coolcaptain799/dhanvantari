@@ -237,7 +237,28 @@ class TestClinicalSafetyIntelligence(unittest.TestCase):
             {"status": "error", "message": "offline"}, self.fda([])
         )
         self.assertEqual(result["source_status"]["DailyMed"]["retrieval_status"], "error")
-        self.assertEqual(result["status"], "no_safety_sections_found_in_retrieved_labels")
+        self.assertEqual(result["status"], "retrieval_incomplete")
+        self.assertEqual(
+            result["coverage_by_domain"]["contraindications"]["status"],
+            "not_assessed_due_to_partial_retrieval",
+        )
+
+    def test_available_records_with_partial_source_failure_are_marked_incomplete(self):
+        dailymed = self.dailymed([
+            self.section("Contraindications", "Label contraindication text.")
+        ])
+        openfda = {"status": "error", "message": "provider unavailable"}
+        result = build_clinical_safety_intelligence(dailymed, openfda)
+        self.assertEqual(result["record_count"], 1)
+        self.assertEqual(result["status"], "partially_available_retrieval_incomplete")
+        self.assertEqual(
+            result["coverage_by_domain"]["boxed_warning"]["status"],
+            "not_assessed_due_to_partial_retrieval",
+        )
+        self.assertEqual(
+            result["coverage_by_domain"]["contraindications"]["status"],
+            "available",
+        )
 
     def test_both_source_failures_are_retrieval_incomplete(self):
         result = build_clinical_safety_intelligence(

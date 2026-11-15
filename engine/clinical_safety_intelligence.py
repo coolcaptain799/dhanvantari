@@ -179,6 +179,10 @@ def build_clinical_safety_intelligence(dailymed_result=None, openfda_result=None
     successful_sources = sum(
         1 for result in source_results.values() if result.get("status") == "success"
     )
+    failed_sources = sum(
+        1 for result in source_results.values()
+        if result.get("status") in {"error", "source_error", "retrieval_error", "timeout"}
+    )
     by_domain = {}
     domain_names = list(dict.fromkeys(
         list(_DAILYMED_SECTION_MAP) + list(_OPENFDA_FIELD_MAP)
@@ -187,10 +191,14 @@ def build_clinical_safety_intelligence(dailymed_result=None, openfda_result=None
         domain_records = [item for item in deduplicated if item["domain"] == domain]
         if domain_records:
             domain_status = "available"
+        elif failed_sources and successful_sources:
+            # One provider returning no matching section cannot establish
+            # absence when another provider failed before it could be checked.
+            domain_status = "not_assessed_due_to_partial_retrieval"
+        elif failed_sources:
+            domain_status = "not_assessed_due_to_retrieval_failure"
         elif successful_sources:
             domain_status = "not_found_in_retrieved_labels"
-        elif any(result.get("status") == "error" for result in source_results.values()):
-            domain_status = "not_assessed_due_to_retrieval_failure"
         else:
             domain_status = "not_assessed"
         by_domain[domain] = {
@@ -199,12 +207,19 @@ def build_clinical_safety_intelligence(dailymed_result=None, openfda_result=None
             "sources": sorted({item["source"] for item in domain_records}),
         }
 
-    if deduplicated:
+    if deduplicated and failed_sources:
+        # Some label evidence is usable, but the aggregate is not complete:
+        # surface both the records and the retrieval gap rather than a plain
+        # "available" status that could be mistaken for complete coverage.
+        status = "partially_available_retrieval_incomplete"
+    elif deduplicated:
         status = "available"
-    elif successful_sources:
-        status = "no_safety_sections_found_in_retrieved_labels"
-    elif any(result.get("status") == "error" for result in source_results.values()):
+    elif failed_sources:
+        # Partial provider success is still incomplete coverage. Do not let
+        # one empty response mask a failed source in the aggregate status.
         status = "retrieval_incomplete"
+    elif successful_sources == len(source_results):
+        status = "no_safety_sections_found_in_retrieved_labels"
     else:
         status = "not_assessed"
 
