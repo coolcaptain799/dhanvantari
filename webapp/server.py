@@ -89,7 +89,7 @@ def _clear_login_failures(client_key: str):
 
 
 def _session_secret() -> bytes:
-    secret = os.environ.get("DHANVANTARI_SESSION_SECRET") or os.environ.get("DHANVANTARI_API_TOKEN", "")
+    secret = os.environ.get("DHANVANTARI_SESSION_SECRET", "")
     encoded = secret.encode("utf-8")
     return encoded if len(encoded) >= 32 else b""
 
