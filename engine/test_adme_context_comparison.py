@@ -289,7 +289,7 @@ class ADMEContextComparisonTests(unittest.TestCase):
         self.assertEqual(pair["context_a"]["dose_condition"], "multiple")
         self.assertEqual(pair["context_b"]["dose_condition"], "multiple")
 
-    def test_species_guard_only_applies_to_half_life_for_now(self):
+    def test_species_guard_applies_to_elimination_clearance(self):
         result = compare_field_evidence(
             [
                 item("2 hours", "SourceA", "Human study"),
@@ -297,7 +297,10 @@ class ADMEContextComparisonTests(unittest.TestCase):
             ],
             field_name="elimination.clearance",
         )
-        self.assertEqual(result["pairwise_comparisons"][0]["comparison"], "difference")
+        self.assertEqual(
+            result["pairwise_comparisons"][0]["comparison"],
+            "context_incompatible",
+        )
 
 
 if __name__ == "__main__":
