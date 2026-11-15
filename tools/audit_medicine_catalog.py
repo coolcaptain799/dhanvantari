@@ -9,13 +9,16 @@ import argparse
 import json
 import math
 import re
-from tools.database_audit import load_medicine_profiles, decode_stored_profile
 from collections import Counter
 from pathlib import Path
 
 # Supports both the established tools/ location and a root-level invocation.
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent if HERE.name.casefold() == "tools" else HERE
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tools.database_audit import load_medicine_profiles, decode_stored_profile
 DEFAULT_DB = ROOT / "data" / "dhanvantari.db"
 VALID_TYPES = {"active_ingredient", "product"}
 EXCLUDED_DIRS = {".venv", "venv", "__pycache__", ".pytest_cache", ".git", "node_modules"}
