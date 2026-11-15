@@ -1190,9 +1190,7 @@ def compare_field_evidence(
         absorption_context_fields = {
             "absorption.tmax",
             "absorption.bioavailability",
-            "absorption.absorption_rate",
             "absorption.cmax",
-            "absorption.auc",
         }
         applicable_mismatches = {
             "species", "population", "study_population", "dose_condition"
