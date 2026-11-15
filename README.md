@@ -1,5 +1,7 @@
 # Dhanvantari — Canonical Working Baseline
 
+> **Submission checkpoint (2026-11-15):** The latest main-branch regression workflow passed after PR #9 and PR #10 were merged. The repository inventory currently records **2 structurally valid medicine profiles** and **10 separate PubChem ADME datasets**; 8 datasets do not yet have matching complete profiles. Both inventoried profiles still have ADMET and six special-population domains marked not assessed. This is a medicine-information/evidence-traceability demonstration, **not a clinically validated or production-certified platform**. See [SUBMISSION_READINESS_2026-11-15.md](SUBMISSION_READINESS_2026-11-15.md) for the current evidence-based release boundary.
+
 This package is the cleaned source-code baseline selected from `medicine_ai(4).zip` on 2026-11-08.
 
 ## Important status
