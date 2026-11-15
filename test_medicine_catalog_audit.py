@@ -58,7 +58,7 @@ class MedicineCatalogAuditTests(unittest.TestCase):
             profile = {"schema_version": "2.0", "profile_type": "active_ingredient", "identity": {"generic_name": "x"}, "admet": {"prediction_status": "not_assessed"}, "special_populations": {"pregnancy": None}}
             (root / "x_profile.json").write_text(json.dumps(profile), encoding="utf-8")
             result = audit_catalog(root, root / "missing.db")
-            self.assertEqual(result["profiles"][0]["special_population_unassessed"], ["pregnancy"])
+            self.assertEqual(result["profiles"][0]["special_population_unassessed"], ["pregnancy", "lactation", "pediatric", "geriatric", "renal", "hepatic"])
             self.assertEqual(profile["special_populations"]["pregnancy"], None)
 
     def test_pubchem_dataset_record_count_counts_compounds_not_wrapper_keys(self):
