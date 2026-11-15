@@ -58,6 +58,33 @@ class TestProductionHealthProbeAuthentication(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(body, {"status": "not_ready", "application": "Dhanvantari"})
 
+    def test_readiness_probe_fails_closed_when_database_health_raises(self):
+        with patch.dict(os.environ, {
+            "DHANVANTARI_ENV": "production",
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "x" * 40,
+        }, clear=False), patch(
+            "database.health.database_health",
+            side_effect=RuntimeError("private connection diagnostic"),
+        ):
+            status, body = self.get("/api/health/ready")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready", "application": "Dhanvantari"})
+        self.assertNotIn("private connection diagnostic", json.dumps(body))
+
+    def test_readiness_probe_fails_closed_when_database_path_resolution_raises(self):
+        with patch.dict(os.environ, {
+            "DHANVANTARI_ENV": "production",
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "x" * 40,
+        }, clear=False), patch(
+            "database.profile_repository._database_path",
+            side_effect=RuntimeError("private path diagnostic"),
+        ):
+            status, body = self.get("/api/health/ready")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready", "application": "Dhanvantari"})
+
     def test_regular_api_remains_protected(self):
         with patch.dict(os.environ, {
             "DHANVANTARI_ENV": "production",
