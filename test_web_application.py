@@ -131,6 +131,16 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("Field-level ADME evidence and provenance", javascript)
         self.assertIn("source_text", javascript)
 
+
+    def test_molecular_viewer_is_initialized_after_results_panel_is_visible(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        show_record = javascript.split("function showRecord(record, query) {", 1)[1].split("function summarizeSection", 1)[0]
+        self.assertLess(show_record.index("results.hidden = false;"), show_record.index("renderMolecularStructure(record);"))
+        self.assertIn("window.requestAnimationFrame", javascript)
+        self.assertIn("viewer.resize();", javascript)
+
     def test_combination_ddi_controls_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR
