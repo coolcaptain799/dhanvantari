@@ -500,12 +500,20 @@
     const validSdf = sdf.trim().endsWith('$$$$');
     const dimensionality = structure.dimensionality || chemistry.structure_dimensionality || 'unknown';
     if (!validSdf) {
-      status.textContent = 'No valid structure record was returned for this medicine.';
+      status.textContent = 'No verified 3D coordinate record was returned. The molecular descriptor panel below may still contain a verified SMILES identifier.';
+      const fallback = document.createElement('div');
+      fallback.className = 'empty-state molecule-fallback';
+      fallback.textContent = '3D molecular coordinates are not available in this response. Dhanvantari will not invent a molecular shape.';
+      host.append(fallback);
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
       return;
     }
     if (!window.$3Dmol || typeof window.$3Dmol.createViewer !== 'function') {
       status.textContent = `Structure data available (${dimensionality.toUpperCase()}), but the interactive viewer library could not be loaded.`;
+      const fallback = document.createElement('div');
+      fallback.className = 'empty-state molecule-fallback';
+      fallback.textContent = 'The structure viewer library did not load. The source structure is retained in the evidence record.';
+      host.append(fallback);
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
       return;
     }
@@ -524,6 +532,222 @@
       status.textContent = 'The structure was retrieved, but the viewer could not render it.';
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
     }
+  }
+
+
+  function findFirstValue(objects, keys) {
+    const wanted = new Set(keys);
+    const visit = (value, depth = 0) => {
+      if (!value || typeof value !== 'object' || depth > 4) return null;
+      for (const [key, item] of Object.entries(value)) {
+        if (wanted.has(key) && item != null && item !== '' && !(Array.isArray(item) && !item.length)) return item;
+      }
+      for (const item of Object.values(value)) {
+        const found = visit(item, depth + 1);
+        if (found != null) return found;
+      }
+      return null;
+    };
+    for (const object of objects) {
+      const found = visit(object);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  function addFactTile(target, label, value, context = '') {
+    const tile = document.createElement('div');
+    tile.className = 'fact-tile';
+    appendTextElement(tile, 'span', label, '');
+    appendTextElement(tile, 'strong', formatDisplayValue(value), '');
+    if (context) appendTextElement(tile, 'small', context, '');
+    target.append(tile);
+  }
+
+  function renderMolecularFacts(record) {
+    const target = $('molecular-facts');
+    if (!target) return;
+    target.replaceChildren();
+    const chemistry = record.chemistry || {};
+    const physical = record.physical_properties || {};
+    const physchem = record.physicochemical_properties || {};
+    const items = [
+      ['Molecular formula', findFirstValue([chemistry, record], ['molecular_formula', 'formula'])],
+      ['Molecular weight', findFirstValue([chemistry, record], ['molecular_weight', 'molecular_weight_g_mol', 'molecular_mass'])],
+      ['Exact mass', findFirstValue([chemistry, record], ['exact_mass', 'monoisotopic_mass'])],
+      ['Canonical SMILES', findFirstValue([chemistry], ['canonical_smiles', 'smiles'])],
+      ['InChI Key', findFirstValue([chemistry], ['inchikey', 'inchi_key'])],
+      ['XLogP / LogP', findFirstValue([physchem, chemistry], ['xlogp', 'logp'])],
+      ['pKa', findFirstValue([physchem], ['pka', 'pka_values', 'acidic_pka'])],
+      ['H-bond donors / acceptors', findFirstValue([physchem], ['h_bond_donors', 'hydrogen_bond_donors']) != null ? findFirstValue([physchem], ['h_bond_donors', 'hydrogen_bond_donors']) : null],
+      ['Topological polar surface area', findFirstValue([physchem], ['tpsa', 'topological_polar_surface_area'])],
+      ['Solubility', findFirstValue([physical, physchem], ['solubility', 'water_solubility'])],
+      ['Melting point', findFirstValue([physical], ['melting_point', 'melting_point_c'])],
+      ['Density', findFirstValue([physical], ['density'])]
+    ];
+    for (const [label, value] of items) addFactTile(target, label, value);
+    if (!target.children.length) target.innerHTML = '<div class="empty-state">No molecular descriptors were returned for this record.</div>';
+    $('molecular-facts-note').textContent = 'Only fields returned by the current profile are displayed. Units and evidence context are retained when supplied by the source.';
+  }
+
+  function renderPharmacodynamics(record) {
+    const target = $('pharmacodynamics-content');
+    if (!target) return;
+    target.replaceChildren();
+    const pharmacology = record.pharmacology || {};
+    const pd = pharmacology.pharmacodynamics || {};
+    const moa = pharmacology.mechanism_of_action || {};
+    const pathways = record.mechanism_pathway || {};
+    const summary = findFirstValue([pd, moa], ['mechanism_summary', 'summary', 'mechanism_of_action', 'therapeutic_effect', 'description']);
+    if (summary) appendTextElement(target, 'p', formatDisplayValue(summary), 'body-copy');
+    const mechanisms = Array.isArray(pd.mechanisms) ? pd.mechanisms : (Array.isArray(moa.mechanisms) ? moa.mechanisms : []);
+    for (const mechanism of mechanisms.slice(0, 8)) {
+      const card = document.createElement('div');
+      card.className = 'evidence-card';
+      appendTextElement(card, 'strong', formatDisplayValue(mechanism.mechanism_of_action || mechanism.name || mechanism), '');
+      if (mechanism.target) appendTextElement(card, 'p', 'Target: ' + formatDisplayValue(mechanism.target.preferred_name || mechanism.target.name || mechanism.target), 'muted small');
+      if (mechanism.source) appendTextElement(card, 'small', 'Source: ' + mechanism.source + (mechanism.evidence_type ? ' · ' + mechanism.evidence_type : ''), 'muted small');
+      target.append(card);
+    }
+    const targets = Array.isArray(pd.targets) ? pd.targets : (Array.isArray(moa.targets) ? moa.targets : []);
+    for (const item of targets.slice(0, 6)) {
+      const line = document.createElement('div');
+      line.className = 'fact-tile';
+      appendTextElement(line, 'span', 'Molecular target', '');
+      appendTextElement(line, 'strong', formatDisplayValue(item.preferred_name || item.name || item.target_chembl_id || item), '');
+      if (item.organism) appendTextElement(line, 'small', 'Organism: ' + item.organism, '');
+      target.append(line);
+    }
+    const pathwayNodes = Array.isArray(pathways.nodes) ? pathways.nodes : [];
+    if (pathwayNodes.length) appendTextElement(target, 'p', 'Evidence-linked pathway nodes: ' + pathwayNodes.length, 'muted small');
+    if (!target.children.length) target.innerHTML = '<div class="empty-state">No explicit pharmacodynamic mechanism or target evidence was returned. The mechanism is unknown in this profile; it is not inferred from the therapeutic class.</div>';
+  }
+
+  const journeySteps = [
+    { label:'01 · ADMINISTRATION', title:'A dose is swallowed', copy:'An oral dosage form enters the gastrointestinal tract. The actual route and formulation must be confirmed for this medicine.', domain:'route' },
+    { label:'02 · DISINTEGRATION & DISSOLUTION', title:'The dosage form releases drug', copy:'A tablet or capsule may disintegrate and the active ingredient may dissolve in gastrointestinal fluid. This step depends on the formulation.', domain:'dissolution' },
+    { label:'03 · ABSORPTION', title:'Drug crosses into the body', copy:'Absorption describes movement from the administration site into systemic circulation. Extent and rate are medicine- and formulation-dependent.', domain:'absorption' },
+    { label:'04 · DISTRIBUTION', title:'Drug travels through circulation', copy:'After reaching blood, drug may distribute into tissues. Protein binding and volume of distribution help describe this process.', domain:'distribution' },
+    { label:'05 · METABOLISM', title:'The body transforms the drug', copy:'Metabolism can produce active, inactive or toxic metabolites. Enzymes and pathways are displayed only when source evidence identifies them.', domain:'metabolism' },
+    { label:'06 · EXCRETION', title:'Drug-related material leaves the body', copy:'Parent drug and/or metabolites may be eliminated through renal, biliary or other routes. The route must be supported by evidence.', domain:'excretion' }
+  ];
+  let activeJourneyStep = 0;
+  let journeyTimer = null;
+
+  function journeyEvidenceFor(record, domain) {
+    const pk = record?.pharmacology?.pharmacokinetics || {};
+    const identity = record?.identity || {};
+    if (domain === 'route') return identity.route || identity.dosage_form || 'Route or dosage form not reported in the resolved identity.';
+    if (domain === 'dissolution') return 'No formulation-specific disintegration or dissolution evidence is linked to this profile.';
+    const section = pk[domain];
+    return section && typeof section === 'object' ? summarizeSection(section) : 'No structured medicine-specific evidence returned for this step.';
+  }
+
+  function renderJourneyStep(record, index) {
+    activeJourneyStep = Math.max(0, Math.min(journeySteps.length - 1, index));
+    const step = journeySteps[activeJourneyStep];
+    $('journey-stage').dataset.stage = String(activeJourneyStep);
+    $('journey-step-label').textContent = step.label;
+    $('journey-step-title').textContent = step.title;
+    $('journey-step-copy').textContent = step.copy;
+    $('journey-evidence').textContent = journeyEvidenceFor(record, step.domain);
+    $('journey-step-count').textContent = 'Step ' + (activeJourneyStep + 1) + ' of ' + journeySteps.length;
+    $('journey-progress-fill').style.width = ((activeJourneyStep + 1) / journeySteps.length * 100) + '%';
+    const particle = $('journey-particle');
+    const journeyCoordinates = [[450,77],[450,132],[438,190],[478,204],[488,151],[420,225]];
+    if (particle) {
+      particle.setAttribute('cx', String(journeyCoordinates[activeJourneyStep][0]));
+      particle.setAttribute('cy', String(journeyCoordinates[activeJourneyStep][1]));
+    }
+    $('journey-prev').disabled = activeJourneyStep === 0;
+    $('journey-next').disabled = activeJourneyStep === journeySteps.length - 1;
+  }
+
+  function installJourneyControls(record) {
+    const route = String(record?.identity?.route || '').toLowerCase();
+    const oral = /oral|mouth|by mouth|po\b/.test(route) || /tablet|capsule|oral solution|suspension/.test(String(record?.identity?.dosage_form || '').toLowerCase());
+    $('journey-route-status').textContent = oral ? 'Oral route reported' : 'Illustrative oral route';
+    $('journey-route-status').className = 'status-pill' + (oral ? ' success' : '');
+    const stop = () => {
+      if (journeyTimer) window.clearInterval(journeyTimer);
+      journeyTimer = null;
+      $('journey-play').textContent = 'Play journey';
+    };
+    $('journey-prev').onclick = () => { stop(); renderJourneyStep(record, activeJourneyStep - 1); };
+    $('journey-next').onclick = () => { stop(); renderJourneyStep(record, activeJourneyStep + 1); };
+    $('journey-play').onclick = () => {
+      if (journeyTimer) { stop(); return; }
+      if (activeJourneyStep === journeySteps.length - 1) renderJourneyStep(record, 0);
+      $('journey-play').textContent = 'Pause journey';
+      journeyTimer = window.setInterval(() => {
+        if (activeJourneyStep >= journeySteps.length - 1) { stop(); return; }
+        renderJourneyStep(record, activeJourneyStep + 1);
+      }, 2200);
+    };
+    renderJourneyStep(record, 0);
+  }
+
+  function renderPkDashboard(record) {
+    const target = $('pk-parameter-grid');
+    const timeline = $('pk-timeline');
+    if (!target || !timeline) return;
+    target.replaceChildren();
+    timeline.replaceChildren();
+    const pk = record?.pharmacology?.pharmacokinetics || {};
+    const absorption = pk.absorption || {};
+    const distribution = pk.distribution || {};
+    const metabolism = pk.metabolism || {};
+    const excretion = pk.excretion || {};
+    const values = [
+      ['Bioavailability', findFirstValue([absorption], ['bioavailability'])],
+      ['Time to peak (Tmax)', findFirstValue([absorption], ['time_to_peak_concentration', 'tmax'])],
+      ['Protein binding', findFirstValue([distribution], ['plasma_protein_binding', 'protein_binding'])],
+      ['Volume of distribution', findFirstValue([distribution], ['volume_of_distribution', 'vd'])],
+      ['Metabolizing enzymes', findFirstValue([metabolism], ['metabolizing_enzymes', 'enzymes'])],
+      ['Elimination half-life', findFirstValue([excretion, pk], ['elimination_half_life', 'half_life'])]
+    ];
+    for (const [label, value] of values) addFactTile(target, label, value);
+    const markers = values.filter(([, value]) => value != null);
+    if (markers.length) {
+      markers.slice(0, 3).forEach(([label, value]) => {
+        const marker = document.createElement('div');
+        marker.className = 'pk-marker';
+        appendTextElement(marker, 'strong', label, '');
+        appendTextElement(marker, 'span', formatDisplayValue(value), '');
+        timeline.append(marker);
+      });
+      $('pk-visual-note').textContent = 'Evidence markers show reported PK parameters, not a simulated plasma concentration curve. A concentration-time curve is not fabricated; it requires source-linked numeric concentration/time observations.';
+    } else {
+      timeline.innerHTML = '<div class="empty-state">No quantitative PK time markers were returned. A concentration-time curve is not fabricated.</div>';
+      $('pk-visual-note').textContent = 'The profile may contain narrative PK evidence below. Numeric graphing is withheld until source-linked values are available.';
+    }
+  }
+
+  function renderAdmetDetails(record) {
+    const target = $('admet-detail-content');
+    if (!target) return;
+    target.replaceChildren();
+    const admet = record.admet || {};
+    const domains = ['absorption','distribution','metabolism','excretion','toxicity'];
+    for (const domain of domains) {
+      const value = admet[domain];
+      const item = document.createElement('div');
+      item.className = 'adme-item';
+      const title = document.createElement('strong');
+      title.textContent = domain.charAt(0).toUpperCase() + domain.slice(1);
+      const text = document.createElement('span');
+      text.textContent = value == null ? 'Not assessed / not reported in this profile.' : formatDisplayValue(value);
+      item.append(title, text);
+      target.append(item);
+    }
+  }
+
+  function renderScientificExperience(record) {
+    renderMolecularFacts(record);
+    renderPharmacodynamics(record);
+    installJourneyControls(record);
+    renderPkDashboard(record);
+    renderAdmetDetails(record);
   }
 
   function showRecord(record, query) {
@@ -582,6 +806,7 @@
     if (!sources.length) sourceTarget.textContent = 'No source status was returned.';
 
     renderUnifiedProfileSummary(record.unified_profile_summary);
+    renderScientificExperience(record);
     renderMolecularStructure(record);
     renderLogD(record);
     renderClinicalSafetyAndDosing(record);

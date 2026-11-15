@@ -88,6 +88,24 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("Medication Understanding", body)
         self.assertIn("/assets/app.js", body)
 
+
+    def test_scientific_experience_sections_are_present_and_wired(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        html = (Path(STATIC_DIR) / "index.html").read_text(encoding="utf-8")
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        stylesheet = (Path(STATIC_DIR) / "app.css").read_text(encoding="utf-8")
+        for element_id in (
+            "molecular-facts", "pharmacodynamics-content", "journey-stage",
+            "journey-play", "journey-evidence", "pk-parameter-grid",
+            "admet-detail-content",
+        ):
+            self.assertIn(element_id, html)
+            self.assertIn(element_id, javascript)
+        self.assertIn("renderScientificExperience(record)", javascript)
+        self.assertIn("journey-particle", stylesheet)
+        self.assertIn("A concentration-time curve is not fabricated", javascript)
+
     def test_combination_ddi_controls_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR

@@ -43,6 +43,87 @@
         <article class="panel"><h3>Interactive molecular structure</h3><div id="molecule-viewer" class="molecule-viewer" role="img" aria-label="Interactive molecular structure viewer"></div><p id="molecule-viewer-status" class="muted small">A verified PubChem structure will appear here when available.</p><p id="molecule-smiles" class="molecule-smiles"></p></article>
         <article class="panel"><h3>Unified intelligence coverage</h3><p class="muted small">Coverage indicates which profile domains contain returned data; it is not a clinical quality score.</p><div id="unified-profile-summary" class="coverage-grid"></div></article>
       </div>
+      <section class="science-lab" aria-labelledby="science-lab-title">
+        <div class="section-heading">
+          <p class="eyebrow">THE SCIENCE BEHIND THE MEDICINE</p>
+          <h2 id="science-lab-title">Explore the molecule. Follow the medicine.</h2>
+          <p class="muted">Scientific facts are separated from illustrative teaching visuals. Missing evidence is shown as unknown, never guessed.</p>
+        </div>
+        <div class="science-grid">
+          <article class="panel science-panel">
+            <div class="panel-kicker">MOLECULAR & PHYSICOCHEMICAL PROFILE</div>
+            <h3>What is this molecule made of?</h3>
+            <div id="molecular-facts" class="fact-grid"></div>
+            <p id="molecular-facts-note" class="muted small">Values retain their source context where supplied.</p>
+          </article>
+          <article class="panel science-panel">
+            <div class="panel-kicker">PHARMACODYNAMICS</div>
+            <h3>How does it produce an effect?</h3>
+            <div id="pharmacodynamics-content" class="stack"></div>
+          </article>
+        </div>
+        <article class="panel journey-panel">
+          <div class="journey-header">
+            <div>
+              <div class="panel-kicker">INTERACTIVE LEARNING MODEL</div>
+              <h3>Follow an oral medicine through the body</h3>
+              <p class="muted small">A conceptual teaching animation, not a patient-specific simulation. The selected step displays medicine-specific evidence only when the profile supplies it.</p>
+            </div>
+            <span id="journey-route-status" class="status-pill">Route not confirmed</span>
+          </div>
+          <div class="journey-stage" id="journey-stage" data-stage="0">
+            <div class="journey-track">
+              <svg class="journey-map" viewBox="0 0 900 270" role="img" aria-label="Schematic human torso showing an educational oral medicine pathway from mouth through gastrointestinal tract, liver, blood circulation and kidney">
+                <defs>
+                  <linearGradient id="bodyTone" x1="0" x2="1"><stop offset="0" stop-color="#e7f0f5"/><stop offset="1" stop-color="#f7fafc"/></linearGradient>
+                  <linearGradient id="pathTone" x1="0" x2="1"><stop offset="0" stop-color="#2b9b9a"/><stop offset="1" stop-color="#397db1"/></linearGradient>
+                </defs>
+                <path class="body-silhouette" d="M450 18 C425 18 410 36 410 57 C410 78 424 91 438 96 L438 111 C408 114 373 125 353 149 C337 169 338 201 346 226 L370 226 L380 165 L388 246 L512 246 L522 165 L532 226 L556 226 C564 201 565 169 547 149 C527 125 492 114 462 111 L462 96 C476 91 490 78 490 57 C490 36 475 18 450 18Z" fill="url(#bodyTone)" stroke="#c8d9e3" stroke-width="2"/>
+                <path class="journey-route" d="M450 77 C450 99 450 112 450 130 C450 150 430 157 430 176 C430 193 451 197 450 214 C450 229 476 232 495 217 C518 200 492 181 470 190 C448 199 427 218 445 232 C466 247 497 235 514 220" fill="none" stroke="url(#pathTone)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 8"/>
+                <path d="M450 77 C450 99 450 112 450 130" fill="none" stroke="#d18a65" stroke-width="5" stroke-linecap="round"/>
+                <path d="M450 132 C428 143 420 159 430 177 C440 192 459 188 468 177 C477 165 470 151 450 132Z" fill="#e9a28d" stroke="#c87968" stroke-width="2"/>
+                <path d="M411 144 C392 135 382 145 387 160 C392 174 409 174 420 164Z" fill="#d6a85f" stroke="#b98a43" stroke-width="2"/>
+                <path d="M433 190 C417 199 420 220 438 222 C454 224 462 207 450 196 C445 191 439 189 433 190Z" fill="none" stroke="#3b9d91" stroke-width="4"/>
+                <path d="M463 194 C478 183 494 190 493 205 C492 219 477 227 463 218" fill="none" stroke="#3b9d91" stroke-width="4"/>
+                <path d="M472 133 C491 126 511 135 509 151 C507 164 489 169 475 160 C468 154 467 142 472 133Z" fill="#a6bd78" stroke="#7e9b55" stroke-width="2"/>
+                <path d="M421 210 C404 208 399 226 411 235 C422 243 437 232 432 220Z" fill="#bd7e83" stroke="#9f5c66" stroke-width="2"/>
+                <path d="M482 210 C499 208 504 226 492 235 C481 243 466 232 471 220Z" fill="#bd7e83" stroke="#9f5c66" stroke-width="2"/>
+                <g class="journey-label"><text x="450" y="12" text-anchor="middle">MOUTH</text><text x="523" y="145">LIVER</text><text x="330" y="164">STOMACH</text><text x="450" y="260" text-anchor="middle">INTESTINE</text><text x="570" y="218">KIDNEYS</text></g>
+                <circle id="journey-particle" cx="450" cy="77" r="8"/>
+              </svg>
+            </div>
+            <div class="journey-progress" aria-label="Journey progress"><span id="journey-progress-fill"></span></div>
+            <div class="journey-controls">
+              <button type="button" class="secondary-button" id="journey-prev" aria-label="Previous journey step">←</button>
+              <button type="button" id="journey-play">Play journey</button>
+              <button type="button" class="secondary-button" id="journey-next" aria-label="Next journey step">→</button>
+              <span id="journey-step-count" class="muted small">Step 1 of 6</span>
+            </div>
+            <div class="journey-explanation" aria-live="polite">
+              <p class="eyebrow" id="journey-step-label">01 · ADMINISTRATION</p>
+              <h4 id="journey-step-title">A dose is swallowed</h4>
+              <p id="journey-step-copy">The oral route is an illustrative starting point. Confirmed dosage form and route determine whether this pathway applies.</p>
+              <div class="evidence-connection"><strong>Medicine-specific evidence</strong><span id="journey-evidence">No route-specific evidence has been linked to this step yet.</span></div>
+            </div>
+          </div>
+          <p class="journey-disclaimer">The organ pathway is schematic and not to scale. It does not predict an individual's absorption, blood concentration, response, or time course.</p>
+        </article>
+        <div class="science-grid">
+          <article class="panel science-panel">
+            <div class="panel-kicker">PHARMACOKINETICS</div>
+            <h3>What happens to the medicine over time?</h3>
+            <div id="pk-parameter-grid" class="fact-grid"></div>
+            <div id="pk-timeline" class="pk-timeline"></div>
+            <p id="pk-visual-note" class="muted small">A concentration-time curve will only be plotted when a source supplies a coherent quantitative time series.</p>
+          </article>
+          <article class="panel science-panel">
+            <div class="panel-kicker">ADMET INTELLIGENCE</div>
+            <h3>Absorption, distribution, metabolism, excretion & toxicity</h3>
+            <div id="admet-detail-content" class="stack"></div>
+            <p class="muted small">Predictions, experimental observations and regulatory-label statements must remain distinguishable.</p>
+          </article>
+        </div>
+      </section>
       <div class="overview-grid">
         <article class="panel"><h3>Pharmacokinetics · ADME</h3><div id="adme-content" class="stack"></div></article>
         <article class="panel"><h3>Mechanism of action</h3><p id="moa-content" class="body-copy">No mechanism information available.</p></article>
@@ -75,7 +156,7 @@
       </article>
       <article class="panel"><h3>Evidence and provenance</h3><p class="muted small">Open the record to inspect the structured evidence returned by the engine. A missing result is not evidence that a medicine has no effect or risk.</p><details><summary>View complete structured medicine record</summary><pre id="raw-record"></pre></details></article>
     </section>
-    <footer><p>Educational and research support only. This interface does not replace a qualified healthcare professional, approved prescribing information, or patient-specific clinical judgment.</p><p class="footer-mark">DHANVANTARI · LOCAL DEVELOPMENT BUILD</p></footer>
+    <footer><p>Educational and research support only. This interface does not replace a qualified healthcare professional, approved prescribing information, or patient-specific clinical judgment.</p><p class="footer-mark">DHANVANTARI · LIVE DEMONSTRATION BUILD · NOT CLINICALLY VALIDATED</p></footer>
     </div>
   </main>
   <script src="https://3Dmol.org/build/3Dmol-min.js" defer></script>
