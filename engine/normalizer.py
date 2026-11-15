@@ -370,7 +370,7 @@ def get_rxnorm_properties(rxnorm_id):
         return {
             "status": "error",
             "rxnorm_id": str(rxnorm_id),
-            "message": str(e)
+            "message": safe_exception_message("RxNorm", e)
         }
 
 
