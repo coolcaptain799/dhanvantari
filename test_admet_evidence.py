@@ -42,7 +42,7 @@ class AdmetEvidenceIntegrationTests(unittest.TestCase):
         self.assertGreater(result["mapped_evidence_count"], 0)
         self.assertEqual(record.admet["prediction_status"], "not_assessed")
         self.assertEqual(record.admet["absorption"]["permeability"][0]["value"], "High")
-        self.assertEqual(record.admet["metabolism"]["enzymes"][0]["value"], "CYP2C9")
+        self.assertIn("CYP2C9", record.admet["metabolism"]["enzymes"])
         self.assertEqual(record.admet["metabolism"]["metabolites"], ["Metabolite A"])
         self.assertEqual(record.admet["excretion"]["routes"], ["Renal"])
         self.assertIn("A source-reported carcinogenicity annotation.", record.admet["toxicity"]["carcinogenicity"][0]["text"])
