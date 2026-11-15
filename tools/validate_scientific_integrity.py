@@ -1,14 +1,15 @@
-"""Run the read-only scientific-integrity audit over local profile JSON and SQLite records."""
+"""Run a read-only scientific-integrity audit over profile JSON and SQLite/PostgreSQL records."""
 from __future__ import annotations
 
 import argparse
 import json
-from tools.database_audit import load_medicine_profiles, decode_stored_profile
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from tools.database_audit import load_medicine_profiles, decode_stored_profile
 
 from engine.scientific_integrity import audit_profile_collection
 
