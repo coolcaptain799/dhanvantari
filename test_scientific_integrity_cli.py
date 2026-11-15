@@ -30,18 +30,20 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
     def test_explicit_database_url_is_passed_through_without_path_coercion(self):
         from tools.validate_scientific_integrity import _load_profiles
 
-        with patch("tools.validate_scientific_integrity.load_medicine_profiles") as loader:
-            loader.return_value = (
-                {"records_loaded": 0}, [], []
-            )
-            profiles, database, errors = _load_profiles(
-                Path.cwd(), "postgresql://user:pass@example.invalid/db", []
-            )
-        self.assertEqual(profiles, [])
-        self.assertEqual(errors, [])
-        self.assertEqual(database["records_loaded"], 0)
-        self.assertEqual(loader.call_args.args[0], "postgresql://user:pass@example.invalid/db")
-        self.assertEqual(loader.call_args.args[1], Path.cwd() / "data" / "dhanvantari.db")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("tools.validate_scientific_integrity.load_medicine_profiles") as loader:
+                loader.return_value = (
+                    {"records_loaded": 0}, [], []
+                )
+                profiles, database, errors = _load_profiles(
+                    root, "postgresql://user:pass@example.invalid/db", []
+                )
+            self.assertEqual(profiles, [])
+            self.assertEqual(errors, [])
+            self.assertEqual(database["records_loaded"], 0)
+            self.assertEqual(loader.call_args.args[0], "postgresql://user:pass@example.invalid/db")
+            self.assertEqual(loader.call_args.args[1], root / "data" / "dhanvantari.db")
 
 
 if __name__ == "__main__":
