@@ -22,7 +22,7 @@ Recommended no-cost demonstration topology:
 Current provider limits can change. Check the provider's own plan page before creating the database:
 - Render free limitations: https://render.com/docs/free
 - Render first deployment: https://render.com/docs/your-first-deploy
-- Neon free-plan limits: https://neon.com/docs/introduction/pro-plan
+- Neon free-plan limits: https://neon.com/docs/introduction/free-tier
 - Neon free-plan limits FAQ: https://neon.com/docs/introduction/free-tier
 
 A free external database is still not a backup strategy. Export the database before any important change and verify restore separately.
