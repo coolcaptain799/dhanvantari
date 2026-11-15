@@ -102,20 +102,19 @@ Use the public HTTPS URL only after deploy succeeds. Record timestamp, URL, comm
 
 ## 6. Scientific and clinical release boundary
 
-The latest inventory records two structurally valid profiles, not two clinically validated monographs. Both have ADMET and six special-population domains marked `not_assessed`. Eight of the ten PubChem ADME files are dataset-only and are not complete profiles.
+The older inventory snapshot predates PR #28–#29 and must not be quoted as the current catalog count until regenerated on the release commit. PR #28 now organizes existing source-backed PK/ADME and PubChem toxicology evidence into ADMET evidence domains, while keeping computational prediction status `not_assessed`; this is not a computational ADMET prediction or clinical hazard assessment. PR #29 adds conservative catalog support-state labels and never assigns `complete_profile`. Dataset-only PubChem files remain distinct from complete medicine profiles.
 
 Use `reports/CLINICAL_SCIENTIFIC_VALIDATION_MATRIX_2026-11-15.md` and `reports/SCIENTIFIC_SOURCE_REVIEW_ACETAMINOPHEN_IBUPROFEN_2026-11-15.md` as the current gap register. Do not present Dhanvantari as a medical device, clinical decision authority, prescribing system or clinically validated product. Demonstrate only as medicine information / evidence traceability using synthetic examples.
 
 ## 7. Current automated verification
 
-On PR #19 code commit `205f03b98b184b7dc190a4e10330e728ac35e3b1`, GitHub Actions run #143 passed:
-- 901 pytest tests and 78 subtests.
-- Python package compilation.
-- Browser JavaScript syntax validation.
-- SQLite migration/profile round trip.
-- PostgreSQL 16 migration, JSONB persistence and identity lookup integration.
+At the current engineering checkpoint, main commit `369f985b7123f61f0ef40850c940c18dc48850c9` was verified by [GitHub Actions run #178](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43722765468):
+- 928 tests passed and 78 additional subtests passed.
+- Python package compilation and browser JavaScript syntax validation passed.
+- SQLite migration/profile persistence round trip passed.
+- PostgreSQL 16 migration, JSONB persistence and identity lookup integration passed.
 
-A documentation-only update triggered CI run #144, which also completed successfully (47 seconds). The #144 workflow is the latest verification for the deployment handoff parent commit; no hosted deployment has been tested by CI.
+This verifies the repository and temporary CI databases only. No hosted deployment, live Render health, hosted PostgreSQL persistence or browser smoke test has been independently verified.
 
 ## 8. Go / no-go decision
 

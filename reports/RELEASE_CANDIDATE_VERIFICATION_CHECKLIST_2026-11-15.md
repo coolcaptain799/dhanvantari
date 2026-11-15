@@ -2,8 +2,8 @@
 
 Date: 2026-11-15  
 Target: submission demonstration candidate  
-Repository baseline: `main` at `6ea28f6b53a2f28039b2189ec58981cc73bfc4d8`  
-Related work: PR #18 (source review; CI run #139 passed, PR remains open) and PR #19 (ADME context comparison correction; CI run #143 passed, PR remains open).
+Repository baseline: `main` at `369f985b7123f61f0ef40850c940c18dc48850c9` (before the documentation reconciliation branch).  
+Related work: PRs #24–#29 are merged; PR #29 adds conservative catalog support states. The latest verified main run at this checkpoint is CI #178.
 
 ## Release boundary
 
@@ -17,7 +17,7 @@ This checklist distinguishes automated repository checks from tests that must be
 - [x] SQLite migration and profile persistence round trip.
 - [x] PostgreSQL 16 migration, JSONB persistence and identity lookup.
 - [x] Record the exact commit SHA, run number, conclusion and test totals.
-- [ ] Re-run after the final code change; do not reuse an earlier commit's green result.
+- [x] Re-run after the latest merged code change: main CI #178 passed. Re-run again after any subsequent code change.
 
 ## B. Deployment configuration
 
@@ -58,8 +58,9 @@ Run in a private/incognito browser session and record the URL, timestamp, browse
 
 ## E. Scientific and clinical evidence presentation
 
-- [ ] Profile count is reported as two structurally valid profiles in the latest audited inventory; do not count dataset-only PubChem files as complete profiles.
-- [ ] PubChem ADME annotations remain distinct from clinically assessed ADMET.
+- [x] Do not quote the pre-PR #28/#29 profile inventory as current until the read-only catalog audit is regenerated on the exact release commit.
+- [x] Source-backed ADME/PK and PubChem toxicology records may be organized into ADMET evidence domains; prediction status remains `not_assessed` and no clinical hazard conclusion is inferred.
+- [x] Catalog support states remain conservative: `partial_profile`, `dataset_only`, `ambiguous_identity`; `complete_profile` is not assigned by structural inventory.
 - [ ] Missing or failed source retrieval remains visible as unknown/incomplete.
 - [ ] Product-specific label claims retain strength, formulation, route, jurisdiction and label identifier.
 - [ ] No patient-specific dosing or treatment recommendation is demonstrated as an autonomous recommendation.
@@ -73,11 +74,11 @@ Submission demonstration may proceed only after the actual browser/API smoke tes
 
 | Field | Record |
 |---|---|
-| Tested commit SHA | `205f03b98b184b7dc190a4e10330e728ac35e3b1` |
-| CI run URL / number | [Dhanvantari CI #143](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43709068190) — success |
-| Automated test totals | `pytest`: 901 passed, 78 subtests passed in 12.46s; PostgreSQL integration: 1 passed; SQLite migration/profile round trip: passed |
+| Tested commit SHA | `369f985b7123f61f0ef40850c940c18dc48850c9` |
+| CI run URL / number | [Dhanvantari CI #178](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43722765468) — success |
+| Automated test totals | 928 tests passed and 78 subtests passed; SQLite and PostgreSQL integration checks passed |
 | Automated checks | Python package compilation: passed; browser JavaScript syntax: passed; SQLite migration/persistence: passed; PostgreSQL 16 migration/JSONB persistence/identity lookup integration: passed |
-| CI timestamp | 2026-11-15 11:28 UTC (16:58 IST) |
+| CI timestamp | 2026-11-15 14:10 UTC (19:40 IST) |
 | Deployed URL | Not tested — no deployed URL/account access supplied |
 | Browser/device | Not tested against a live deployment |
 | Browser smoke test | Pending live deployment access |
