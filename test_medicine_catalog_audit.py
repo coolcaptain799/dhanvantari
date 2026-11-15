@@ -61,4 +61,22 @@ class MedicineCatalogAuditTests(unittest.TestCase):
             self.assertEqual(result["profiles"][0]["special_population_unassessed"], ["pregnancy"])
             self.assertEqual(profile["special_populations"]["pregnancy"], None)
 
+    def test_pubchem_dataset_record_count_counts_compounds_not_wrapper_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pubchem_ibuprofen_adme.json").write_text(json.dumps({
+                "Record": {"RecordNumber": 3672, "RecordTitle": "Ibuprofen"},
+                "InformationList": {"Information": []}
+            }), encoding="utf-8")
+            (root / "pubchem_naproxen_adme.json").write_text(json.dumps({
+                "Record": [
+                    {"RecordNumber": 156391, "RecordTitle": "Naproxen"},
+                    {"RecordNumber": 999999, "RecordTitle": "Other"}
+                ]
+            }), encoding="utf-8")
+            result = audit_catalog(root, root / "missing.db")
+            counts = {item["source"]: item["record_count"] for item in result["datasets"]}
+            self.assertEqual(counts["pubchem_ibuprofen_adme.json"], 1)
+            self.assertEqual(counts["pubchem_naproxen_adme.json"], 2)
+
 if __name__ == "__main__": unittest.main()
