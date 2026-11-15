@@ -275,16 +275,22 @@ def add_pubchem_identity(
     identity_status = pubchem_record.get("identity_status")
 
     # Explicit validation status takes precedence over retrieval status.
-    if identity_status is not None:
+    if "identity_status" in pubchem_record:
+        # Presence of the field is authoritative, including an explicit null.
+        # A malformed/empty validation result must never fall back to legacy
+        # retrieval-status promotion.
         identity_validated = identity_status == "validated_name_match"
     else:
-        # Compatibility for older source adapters and existing fixtures.
+        # Compatibility only when older adapters omit the field entirely.
         identity_validated = status in {"success", "partial_success"}
 
     # Always preserve the complete source response for auditability.
     source_evidence = {
         "status": status,
-        "identity_status": identity_status or "legacy_status_only",
+        "identity_status": (
+            identity_status if "identity_status" in pubchem_record
+            else "legacy_status_only"
+        ),
         "record": pubchem_record,
     }
 
