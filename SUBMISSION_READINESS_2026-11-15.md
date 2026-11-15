@@ -57,3 +57,14 @@ For a demonstration, show the working search/profile workflow and clearly disclo
 ## Scope and reproducibility
 
 This checkpoint is based on the repository inventory artifacts `medicine_catalog_audit.json`, `reports/medicine_catalog_audit.json`, the profile schema, the clinical safety assembler, and the latest successful post-merge GitHub Actions run. It records repository state as inspected on 2026-11-15; rerun `python tools/audit_medicine_catalog.py` against the intended release database to refresh counts before packaging.
+
+
+## Follow-up scientific-context correction — 2026-11-15
+
+After this checkpoint was first prepared, PR #14 and PR #16 were merged into `main`.
+
+- PR #14 made species and age-group population context inference independent, so explicit species context does not suppress age-group extraction and vice versa.
+- PR #16 made text-based inference conservative: a source text mentioning both animal and human subjects does not get forced into one species; text mentioning both paediatric and adult populations does not get forced into one age group.
+- Regression coverage was added for both mixed-context cases. PR #16 CI run #43692168416 (run #135) passed before merge.
+- These changes reduce false context assignments during ADME comparisons. They do not verify the underlying ADME values or replace source-level scientific review.
+- A fresh post-merge main-branch CI run is required and should be recorded before final release packaging.
