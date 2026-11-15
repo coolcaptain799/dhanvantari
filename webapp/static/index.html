@@ -72,14 +72,25 @@
             <span id="journey-route-status" class="status-pill">Route not confirmed</span>
           </div>
           <div class="journey-stage" id="journey-stage" data-stage="0">
-            <div class="journey-track" aria-hidden="true">
-              <div class="journey-organ organ-mouth"><span>ORAL</span><b>Mouth</b></div>
-              <div class="journey-organ organ-stomach"><span>GI</span><b>Stomach</b></div>
-              <div class="journey-organ organ-intestine"><span>GI</span><b>Intestine</b></div>
-              <div class="journey-organ organ-liver"><span>MET</span><b>Liver</b></div>
-              <div class="journey-organ organ-blood"><span>SYS</span><b>Blood</b></div>
-              <div class="journey-organ organ-kidney"><span>EXC</span><b>Kidney</b></div>
-              <div class="journey-particle" id="journey-particle"></div>
+            <div class="journey-track">
+              <svg class="journey-map" viewBox="0 0 900 270" role="img" aria-label="Schematic human torso showing an educational oral medicine pathway from mouth through gastrointestinal tract, liver, blood circulation and kidney">
+                <defs>
+                  <linearGradient id="bodyTone" x1="0" x2="1"><stop offset="0" stop-color="#e7f0f5"/><stop offset="1" stop-color="#f7fafc"/></linearGradient>
+                  <linearGradient id="pathTone" x1="0" x2="1"><stop offset="0" stop-color="#2b9b9a"/><stop offset="1" stop-color="#397db1"/></linearGradient>
+                </defs>
+                <path class="body-silhouette" d="M450 18 C425 18 410 36 410 57 C410 78 424 91 438 96 L438 111 C408 114 373 125 353 149 C337 169 338 201 346 226 L370 226 L380 165 L388 246 L512 246 L522 165 L532 226 L556 226 C564 201 565 169 547 149 C527 125 492 114 462 111 L462 96 C476 91 490 78 490 57 C490 36 475 18 450 18Z" fill="url(#bodyTone)" stroke="#c8d9e3" stroke-width="2"/>
+                <path class="journey-route" d="M450 77 C450 99 450 112 450 130 C450 150 430 157 430 176 C430 193 451 197 450 214 C450 229 476 232 495 217 C518 200 492 181 470 190 C448 199 427 218 445 232 C466 247 497 235 514 220" fill="none" stroke="url(#pathTone)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 8"/>
+                <path d="M450 77 C450 99 450 112 450 130" fill="none" stroke="#d18a65" stroke-width="5" stroke-linecap="round"/>
+                <path d="M450 132 C428 143 420 159 430 177 C440 192 459 188 468 177 C477 165 470 151 450 132Z" fill="#e9a28d" stroke="#c87968" stroke-width="2"/>
+                <path d="M411 144 C392 135 382 145 387 160 C392 174 409 174 420 164Z" fill="#d6a85f" stroke="#b98a43" stroke-width="2"/>
+                <path d="M433 190 C417 199 420 220 438 222 C454 224 462 207 450 196 C445 191 439 189 433 190Z" fill="none" stroke="#3b9d91" stroke-width="4"/>
+                <path d="M463 194 C478 183 494 190 493 205 C492 219 477 227 463 218" fill="none" stroke="#3b9d91" stroke-width="4"/>
+                <path d="M472 133 C491 126 511 135 509 151 C507 164 489 169 475 160 C468 154 467 142 472 133Z" fill="#a6bd78" stroke="#7e9b55" stroke-width="2"/>
+                <path d="M421 210 C404 208 399 226 411 235 C422 243 437 232 432 220Z" fill="#bd7e83" stroke="#9f5c66" stroke-width="2"/>
+                <path d="M482 210 C499 208 504 226 492 235 C481 243 466 232 471 220Z" fill="#bd7e83" stroke="#9f5c66" stroke-width="2"/>
+                <g class="journey-label"><text x="450" y="12" text-anchor="middle">MOUTH</text><text x="523" y="145">LIVER</text><text x="330" y="164">STOMACH</text><text x="450" y="260" text-anchor="middle">INTESTINE</text><text x="570" y="218">KIDNEYS</text></g>
+                <circle id="journey-particle" cx="450" cy="77" r="8"/>
+              </svg>
             </div>
             <div class="journey-progress" aria-label="Journey progress"><span id="journey-progress-fill"></span></div>
             <div class="journey-controls">
