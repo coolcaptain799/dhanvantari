@@ -197,7 +197,7 @@ def build_clinical_safety_intelligence(dailymed_result=None, openfda_result=None
             domain_status = "not_assessed_due_to_partial_retrieval"
         elif failed_sources:
             domain_status = "not_assessed_due_to_retrieval_failure"
-        elif successful_sources == len(source_results):
+        elif successful_sources:
             domain_status = "not_found_in_retrieved_labels"
         else:
             domain_status = "not_assessed"
