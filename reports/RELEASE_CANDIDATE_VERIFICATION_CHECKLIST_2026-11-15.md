@@ -73,12 +73,14 @@ Submission demonstration may proceed only after the actual browser/API smoke tes
 
 | Field | Record |
 |---|---|
-| Tested commit SHA | |
-| CI run URL / number | |
-| Deployed URL | |
-| Test date/time (timezone) | |
-| Browser/device | |
-| Browser smoke test | |
-| API/database test | |
-| Known failures / limitations | |
-| Reviewer | |
+| Tested commit SHA | `a7da48af334d59532915d066e230f624eb4fbc13` |
+| CI run URL / number | [Dhanvantari CI #142](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43708824732) — success |
+| Automated test totals | `pytest`: 901 passed, 78 subtests passed; PostgreSQL integration: 1 passed; SQLite migration/profile round trip: passed |
+| Automated checks | Python package compilation: passed; browser JavaScript syntax: passed; SQLite migration/persistence: passed; PostgreSQL 16 migration/JSONB persistence/identity lookup integration: passed |
+| CI timestamp | 2026-11-15 11:25 UTC (16:55 IST) |
+| Deployed URL | Not tested — no deployed URL/account access supplied |
+| Browser/device | Not tested against a live deployment |
+| Browser smoke test | Pending live deployment access |
+| API/database test | CI PostgreSQL/SQLite integration passed; hosted API/database smoke test pending |
+| Known failures / limitations | Live hosting secrets, managed PostgreSQL configuration, HTTPS/session cookies, edge WAF/rate limits, live browser/API smoke tests, backup/restore and independent pharmacist/clinician review remain unverified |
+| Reviewer | Automated CI only; independent clinical reviewer not recorded |
