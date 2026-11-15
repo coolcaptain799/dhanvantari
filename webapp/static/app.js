@@ -524,7 +524,15 @@
       viewer.zoomTo();
       viewer.render();
       if (typeof viewer.resize === 'function') {
-        window.addEventListener('resize', () => viewer.resize(), { passive: true });
+        // Re-measure after layout so the now-visible panel receives a real viewport.
+        window.requestAnimationFrame(() => {
+          viewer.resize();
+          viewer.render();
+        });
+        window.addEventListener('resize', () => {
+          viewer.resize();
+          viewer.render();
+        }, { passive: true });
       }
       status.textContent = `PubChem structure · ${dimensionality.toUpperCase()} coordinates · ${structure.source || chemistry.structure_source || 'source not stated'}${structure.fallback_used ? ' · 2D fallback' : ''}`;
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
@@ -930,13 +938,15 @@
     if (!sources.length) sourceTarget.textContent = 'No source status was returned.';
 
     renderUnifiedProfileSummary(record.unified_profile_summary);
+    // Reveal the result panel before measuring/creating the WebGL viewer.
+    // 3Dmol can initialize at zero width/height when its parent is hidden.
+    results.hidden = false;
     renderScientificExperience(record);
     renderMolecularStructure(record);
     renderLogD(record);
     renderClinicalSafetyAndDosing(record);
 
     $('raw-record').textContent = JSON.stringify(record, null, 2);
-    results.hidden = false;
     setNotice('Lookup completed. Review source status and evidence provenance before interpreting individual findings.', false);
   }
 
