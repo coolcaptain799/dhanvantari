@@ -32,3 +32,5 @@
 @keyframes particlePulse{50%{r:11;opacity:.72}}
 @media(max-width:760px){.journey-track{height:230px;padding:8px}.journey-map{width:100%;height:100%}}
 @media(max-width:430px){.journey-track{height:190px}.journey-label{font-size:12px}}
+
+.pathway-evidence-list{display:grid;gap:7px;margin-top:10px;padding:12px;border:1px solid #dce8ef;border-radius:10px;background:#f8fbfd}.pathway-node{padding:8px 10px;border-left:3px solid #0b8d86;background:#fff;border-radius:5px;font-size:11px;color:#29475d;line-height:1.45}.pathway-evidence-list .muted{padding-left:12px}
