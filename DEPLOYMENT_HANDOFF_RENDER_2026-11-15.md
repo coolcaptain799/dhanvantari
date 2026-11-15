@@ -27,6 +27,16 @@ Current provider limits can change. Check the provider's own plan page before cr
 
 A free external database is still not a backup strategy. Export the database before any important change and verify restore separately.
 
+### Current free-tier trade-offs (checked 2026-11-15)
+
+| Provider | Relevant free-tier behavior | Dhanvantari implication |
+|---|---|---|
+| Render Web Service | Sleeps after 15 minutes idle; cold start can take about one minute; filesystem is ephemeral | Suitable for a demonstration, not persistent local-file storage or an uptime promise |
+| Render Postgres | 1 GB; expires after 30 days; no backups on Free | Do not use for durable profile storage |
+| Neon Postgres | 1 GB per project; 100 compute-unit hours and 5 GB public transfer per month; compute scales to zero after 5 minutes; compute suspends if monthly quotas are exhausted | A more suitable no-cost external Postgres candidate for a demo, but cold starts and quota-based unavailability must be expected |
+
+Neon documents that Free-plan data remains stored when compute is suspended, but the database becomes unreachable until the quota resets or the plan changes. Its free tier includes only a short instant-restore history and one manual snapshot; export independent backups yourself. These limits are suitable only for a low-traffic demo with synthetic data, not dependable healthcare operations.
+
 ## 3. Render Blueprint deployment
 
 1. Sign in to Render and connect the GitHub repository `coolcaptain799/Dhanvantari`.
