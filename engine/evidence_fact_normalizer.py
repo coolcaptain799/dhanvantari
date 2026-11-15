@@ -114,7 +114,10 @@ def _is_unavailable(value):
     if not usable_values:
         return True
 
-    return any(
+    # A mixed collection containing at least one usable observation
+    # must not be collapsed into an unavailable fact. Treat the collection
+    # as unavailable only when every supplied value is an absence statement.
+    return all(
         any(phrase in item.casefold() for phrase in unavailable_phrases)
         for item in usable_values
     )
