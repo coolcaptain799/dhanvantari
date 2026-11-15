@@ -63,6 +63,45 @@ class ADMEContextComparisonTests(unittest.TestCase):
         )
         self.assertEqual(result["pairwise_comparisons"][0]["comparison"], "agreement")
 
+    def test_explicit_species_does_not_suppress_population_inference(self):
+        result = compare_field_evidence(
+            [
+                item("2 hours", "SourceA", {
+                    "species": "human",
+                    "source_observations": [{"matched_text": "Half-life in paediatric patients"}],
+                }),
+                item("3 hours", "SourceB", {
+                    "species": "human",
+                    "population": "adult",
+                }),
+            ],
+            field_name="elimination.half_life",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertEqual(pair["comparison"], "context_incompatible")
+        self.assertEqual(pair["context_a"]["species"], "human")
+        self.assertEqual(pair["context_a"]["population"], "paediatric")
+        self.assertEqual(pair["context_b"]["population"], "adult")
+
+    def test_explicit_population_does_not_suppress_species_inference(self):
+        result = compare_field_evidence(
+            [
+                item("2 hours", "SourceA", {
+                    "population": "adult",
+                    "source_observations": [{"matched_text": "Half-life in rats"}],
+                }),
+                item("3 hours", "SourceB", {
+                    "population": "adult",
+                    "species": "human",
+                }),
+            ],
+            field_name="elimination.half_life",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertEqual(pair["comparison"], "context_incompatible")
+        self.assertEqual(pair["context_a"]["species"], "animal")
+        self.assertEqual(pair["context_b"]["species"], "human")
+
     def test_context_guard_does_not_change_other_adme_fields(self):
         result = compare_field_evidence(
             [
