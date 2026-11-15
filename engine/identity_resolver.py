@@ -112,6 +112,23 @@ def add_name(
     if not name:
         return
 
+    # Keep source and relationship provenance distinct while avoiding
+    # repeated copies of the same exact normalized name evidence.
+    normalized_name = _normalize_match_text(name)
+    normalized_source = str(source or "").strip().casefold()
+    normalized_relationship = str(relationship or "").strip().casefold()
+
+    for existing in identity_record["names"]:
+        if not isinstance(existing, dict):
+            continue
+        if (
+            _normalize_match_text(existing.get("name")) == normalized_name
+            and str(existing.get("source") or "").strip().casefold() == normalized_source
+            and str(existing.get("relationship") or "").strip().casefold()
+            == normalized_relationship
+        ):
+            return
+
     identity_record["names"].append({
         "name": name,
         "source": source,
