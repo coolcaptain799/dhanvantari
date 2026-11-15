@@ -3155,6 +3155,14 @@ def aggregate_medicine(
         openfda_result=fda,
     )
 
+    # Map existing source-backed PK and toxicology evidence into the ADMET
+    # contract. This is evidence organization only; no prediction is created.
+    from engine.admet_evidence import populate_admet_evidence
+    record.admet["evidence_mapping"] = populate_admet_evidence(
+        record,
+        record.safety.get("pubchem_toxicology_evidence"),
+    )
+
     # ---------------------------------------------
     # 7. Central Evidence Assessment
     # ---------------------------------------------
