@@ -207,7 +207,12 @@ def build_clinical_safety_intelligence(dailymed_result=None, openfda_result=None
             "sources": sorted({item["source"] for item in domain_records}),
         }
 
-    if deduplicated:
+    if deduplicated and failed_sources:
+        # Some label evidence is usable, but the aggregate is not complete:
+        # surface both the records and the retrieval gap rather than a plain
+        # "available" status that could be mistaken for complete coverage.
+        status = "partially_available_retrieval_incomplete"
+    elif deduplicated:
         status = "available"
     elif failed_sources:
         # Partial provider success is still incomplete coverage. Do not let
