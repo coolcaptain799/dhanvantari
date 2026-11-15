@@ -36,3 +36,19 @@ The latest inventory committed before this batch records two structurally valid 
 ## Not claimed
 
 This batch does not constitute independent pharmacist/clinician validation, comprehensive scientific fact-checking, a complete ADMET assessment, or production certification. Existing profile data are not silently upgraded to assessed status.
+
+## Local catalogue audit command
+
+The new read-only CLI audits profile-named JSON files and the local SQLite `medicine_profiles` table, then writes a machine-readable report:
+
+```powershell
+python tools\\validate_scientific_integrity.py
+```
+
+Optional explicit files:
+
+```powershell
+python tools\\validate_scientific_integrity.py --profile acetaminophen_live_profile.json
+```
+
+The default output is `reports/scientific_integrity_audit.json`. Structural failures and unreadable sources return a non-zero exit code; scientific coverage gaps remain reportable findings rather than fabricated pass/fail clinical conclusions.
