@@ -60,7 +60,7 @@ def _has_provenance(record: dict) -> bool:
 
 def _iter_evidence_records(value: Any, path: str = "$") -> Iterator[tuple[dict, str]]:
     if isinstance(value, dict):
-        if EVIDENCE_KEYS.intersection(value):
+        if "value" in value and bool({"source", "evidence_type"}.intersection(value)):
             yield value, path
         for key, child in value.items():
             if key == "evidence" and isinstance(child, dict):
