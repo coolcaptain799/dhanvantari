@@ -43,6 +43,76 @@
         <article class="panel"><h3>Interactive molecular structure</h3><div id="molecule-viewer" class="molecule-viewer" role="img" aria-label="Interactive molecular structure viewer"></div><p id="molecule-viewer-status" class="muted small">A verified PubChem structure will appear here when available.</p><p id="molecule-smiles" class="molecule-smiles"></p></article>
         <article class="panel"><h3>Unified intelligence coverage</h3><p class="muted small">Coverage indicates which profile domains contain returned data; it is not a clinical quality score.</p><div id="unified-profile-summary" class="coverage-grid"></div></article>
       </div>
+      <section class="science-lab" aria-labelledby="science-lab-title">
+        <div class="section-heading">
+          <p class="eyebrow">THE SCIENCE BEHIND THE MEDICINE</p>
+          <h2 id="science-lab-title">Explore the molecule. Follow the medicine.</h2>
+          <p class="muted">Scientific facts are separated from illustrative teaching visuals. Missing evidence is shown as unknown, never guessed.</p>
+        </div>
+        <div class="science-grid">
+          <article class="panel science-panel">
+            <div class="panel-kicker">MOLECULAR & PHYSICOCHEMICAL PROFILE</div>
+            <h3>What is this molecule made of?</h3>
+            <div id="molecular-facts" class="fact-grid"></div>
+            <p id="molecular-facts-note" class="muted small">Values retain their source context where supplied.</p>
+          </article>
+          <article class="panel science-panel">
+            <div class="panel-kicker">PHARMACODYNAMICS</div>
+            <h3>How does it produce an effect?</h3>
+            <div id="pharmacodynamics-content" class="stack"></div>
+          </article>
+        </div>
+        <article class="panel journey-panel">
+          <div class="journey-header">
+            <div>
+              <div class="panel-kicker">INTERACTIVE LEARNING MODEL</div>
+              <h3>Follow an oral medicine through the body</h3>
+              <p class="muted small">A conceptual teaching animation, not a patient-specific simulation. The selected step displays medicine-specific evidence only when the profile supplies it.</p>
+            </div>
+            <span id="journey-route-status" class="status-pill">Route not confirmed</span>
+          </div>
+          <div class="journey-stage" id="journey-stage" data-stage="0">
+            <div class="journey-track" aria-hidden="true">
+              <div class="journey-organ organ-mouth"><span>ORAL</span><b>Mouth</b></div>
+              <div class="journey-organ organ-stomach"><span>GI</span><b>Stomach</b></div>
+              <div class="journey-organ organ-intestine"><span>GI</span><b>Intestine</b></div>
+              <div class="journey-organ organ-liver"><span>MET</span><b>Liver</b></div>
+              <div class="journey-organ organ-blood"><span>SYS</span><b>Blood</b></div>
+              <div class="journey-organ organ-kidney"><span>EXC</span><b>Kidney</b></div>
+              <div class="journey-particle" id="journey-particle"></div>
+            </div>
+            <div class="journey-progress" aria-label="Journey progress"><span id="journey-progress-fill"></span></div>
+            <div class="journey-controls">
+              <button type="button" class="secondary-button" id="journey-prev" aria-label="Previous journey step">←</button>
+              <button type="button" id="journey-play">Play journey</button>
+              <button type="button" class="secondary-button" id="journey-next" aria-label="Next journey step">→</button>
+              <span id="journey-step-count" class="muted small">Step 1 of 6</span>
+            </div>
+            <div class="journey-explanation" aria-live="polite">
+              <p class="eyebrow" id="journey-step-label">01 · ADMINISTRATION</p>
+              <h4 id="journey-step-title">A dose is swallowed</h4>
+              <p id="journey-step-copy">The oral route is an illustrative starting point. Confirmed dosage form and route determine whether this pathway applies.</p>
+              <div class="evidence-connection"><strong>Medicine-specific evidence</strong><span id="journey-evidence">No route-specific evidence has been linked to this step yet.</span></div>
+            </div>
+          </div>
+          <p class="journey-disclaimer">The organ pathway is schematic and not to scale. It does not predict an individual's absorption, blood concentration, response, or time course.</p>
+        </article>
+        <div class="science-grid">
+          <article class="panel science-panel">
+            <div class="panel-kicker">PHARMACOKINETICS</div>
+            <h3>What happens to the medicine over time?</h3>
+            <div id="pk-parameter-grid" class="fact-grid"></div>
+            <div id="pk-timeline" class="pk-timeline"></div>
+            <p id="pk-visual-note" class="muted small">A concentration-time curve will only be plotted when a source supplies a coherent quantitative time series.</p>
+          </article>
+          <article class="panel science-panel">
+            <div class="panel-kicker">ADMET INTELLIGENCE</div>
+            <h3>Absorption, distribution, metabolism, excretion & toxicity</h3>
+            <div id="admet-detail-content" class="stack"></div>
+            <p class="muted small">Predictions, experimental observations and regulatory-label statements must remain distinguishable.</p>
+          </article>
+        </div>
+      </section>
       <div class="overview-grid">
         <article class="panel"><h3>Pharmacokinetics · ADME</h3><div id="adme-content" class="stack"></div></article>
         <article class="panel"><h3>Mechanism of action</h3><p id="moa-content" class="body-copy">No mechanism information available.</p></article>
