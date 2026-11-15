@@ -110,4 +110,47 @@ class MedicineCatalogAuditTests(unittest.TestCase):
             self.assertNotIn("complete_profile", result["support_state_counts"])
             self.assertIn("no_verified_source_record", result["support_state_definitions"])
 
+    def test_missing_special_population_domains_are_reported_as_unassessed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = {
+                "schema_version": "2.0",
+                "profile_type": "active_ingredient",
+                "identity": {"generic_name": "example", "ingredient_rxnorm_id": "1"},
+                "admet": {"prediction_status": "not_assessed"},
+                "special_populations": {"pregnancy": None},
+            }
+            (root / "example_profile.json").write_text(json.dumps(profile), encoding="utf-8")
+            result = audit_catalog(root, root / "missing.db")
+            item = result["profiles"][0]
+            self.assertEqual(
+                item["special_population_unassessed"],
+                ["pregnancy", "lactation", "pediatric", "geriatric", "renal", "hepatic"],
+            )
+            self.assertIn("admet_not_assessed", item["scientific_coverage_gaps"])
+            self.assertFalse(item["scientific_validity_assessed"])
+
+    def test_evidence_traceability_summary_is_exposed_per_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = {
+                "schema_version": "2.0",
+                "profile_type": "active_ingredient",
+                "identity": {"generic_name": "example", "ingredient_rxnorm_id": "1"},
+                "admet": {"prediction_status": "not_assessed"},
+                "special_populations": {},
+                "chemistry": {"molecular_weight": [{
+                    "value": 151.16, "source": "PubChem",
+                    "evidence_type": "computed_descriptor",
+                    "evidence": {"source_id": "CID:1983"},
+                }]},
+            }
+            (root / "example_profile.json").write_text(json.dumps(profile), encoding="utf-8")
+            result = audit_catalog(root, root / "missing.db")
+            item = result["profiles"][0]
+            self.assertEqual(item["evidence_record_count"], 1)
+            self.assertEqual(item["traceable_evidence_count"], 1)
+            self.assertIn("traceable_metadata_present", item["evidence_status_counts"])
+            self.assertFalse(item["scientific_validity_assessed"])
+
 if __name__ == "__main__": unittest.main()
