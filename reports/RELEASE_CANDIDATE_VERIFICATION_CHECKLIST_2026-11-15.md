@@ -3,7 +3,7 @@
 Date: 2026-11-15  
 Target: submission demonstration candidate  
 Repository baseline: `main` at `6ea28f6b53a2f28039b2189ec58981cc73bfc4d8`  
-Related work: PR #18 (source review; CI run #139 passed, PR remains open) and PR #19 (ADME context comparison correction; awaiting CI).
+Related work: PR #18 (source review; CI run #139 passed, PR remains open) and PR #19 (ADME context comparison correction; CI run #143 passed, PR remains open).
 
 ## Release boundary
 
@@ -11,12 +11,12 @@ This checklist distinguishes automated repository checks from tests that must be
 
 ## A. Automated checks (GitHub Actions)
 
-- [ ] Python package compilation.
-- [ ] Browser JavaScript syntax check.
-- [ ] Full pytest regression suite.
-- [ ] SQLite migration and profile persistence round trip.
-- [ ] PostgreSQL 16 migration, JSONB persistence and identity lookup.
-- [ ] Record the exact commit SHA, run number, conclusion and test totals.
+- [x] Python package compilation.
+- [x] Browser JavaScript syntax check.
+- [x] Full pytest regression suite.
+- [x] SQLite migration and profile persistence round trip.
+- [x] PostgreSQL 16 migration, JSONB persistence and identity lookup.
+- [x] Record the exact commit SHA, run number, conclusion and test totals.
 - [ ] Re-run after the final code change; do not reuse an earlier commit's green result.
 
 ## B. Deployment configuration
@@ -73,11 +73,11 @@ Submission demonstration may proceed only after the actual browser/API smoke tes
 
 | Field | Record |
 |---|---|
-| Tested commit SHA | `a7da48af334d59532915d066e230f624eb4fbc13` |
-| CI run URL / number | [Dhanvantari CI #142](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43708824732) — success |
-| Automated test totals | `pytest`: 901 passed, 78 subtests passed; PostgreSQL integration: 1 passed; SQLite migration/profile round trip: passed |
+| Tested commit SHA | `205f03b98b184b7dc190a4e10330e728ac35e3b1` |
+| CI run URL / number | [Dhanvantari CI #143](https://github.com/coolcaptain799/Dhanvantari/actions/runs/43709068190) — success |
+| Automated test totals | `pytest`: 901 passed, 78 subtests passed in 12.46s; PostgreSQL integration: 1 passed; SQLite migration/profile round trip: passed |
 | Automated checks | Python package compilation: passed; browser JavaScript syntax: passed; SQLite migration/persistence: passed; PostgreSQL 16 migration/JSONB persistence/identity lookup integration: passed |
-| CI timestamp | 2026-11-15 11:25 UTC (16:55 IST) |
+| CI timestamp | 2026-11-15 11:28 UTC (16:58 IST) |
 | Deployed URL | Not tested — no deployed URL/account access supplied |
 | Browser/device | Not tested against a live deployment |
 | Browser smoke test | Pending live deployment access |
