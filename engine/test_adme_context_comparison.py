@@ -102,6 +102,40 @@ class ADMEContextComparisonTests(unittest.TestCase):
         self.assertEqual(pair["context_a"]["species"], "animal")
         self.assertEqual(pair["context_b"]["species"], "human")
 
+    def test_mixed_species_text_remains_unknown_instead_of_preferring_animals(self):
+        result = compare_field_evidence(
+            [
+                item(
+                    "2 hours",
+                    "SourceA",
+                    "Half-life reported in rats and healthy human volunteers",
+                ),
+                item("8 hours", "SourceB", "Half-life in rats"),
+            ],
+            field_name="elimination.half_life",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertNotIn("species", pair["context_a"])
+        self.assertEqual(pair["context_b"]["species"], "animal")
+        self.assertNotEqual(pair["comparison"], "context_incompatible")
+
+    def test_mixed_age_group_text_remains_unknown_instead_of_preferring_children(self):
+        result = compare_field_evidence(
+            [
+                item(
+                    "2 hours",
+                    "SourceA",
+                    "Half-life reported in children and adult patients",
+                ),
+                item("8 hours", "SourceB", {"population": "adult"}),
+            ],
+            field_name="elimination.half_life",
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertNotIn("population", pair["context_a"])
+        self.assertEqual(pair["context_b"]["population"], "adult")
+        self.assertNotEqual(pair["comparison"], "context_incompatible")
+
     def test_context_guard_does_not_change_other_adme_fields(self):
         result = compare_field_evidence(
             [
