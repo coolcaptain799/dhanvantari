@@ -79,4 +79,35 @@ class MedicineCatalogAuditTests(unittest.TestCase):
             self.assertEqual(counts["pubchem_ibuprofen_adme.json"], 1)
             self.assertEqual(counts["pubchem_naproxen_adme.json"], 2)
 
+
+    def test_support_states_are_conservative_and_identity_aware(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = {
+                "schema_version": "2.0",
+                "profile_type": "active_ingredient",
+                "identity": {"generic_name": "ibuprofen", "ingredient_rxnorm_id": "5640"},
+                "admet": {"prediction_status": "not_assessed"},
+                "special_populations": {"pregnancy": None},
+            }
+            (root / "ibuprofen_profile.json").write_text(json.dumps(profile), encoding="utf-8")
+            (root / "pubchem_ibuprofen_adme.json").write_text(json.dumps({
+                "Record": {"RecordNumber": 3672, "RecordTitle": "Ibuprofen"}
+            }), encoding="utf-8")
+            (root / "pubchem_naproxen_adme.json").write_text(json.dumps({
+                "Record": {"RecordNumber": 156391, "RecordTitle": "Naproxen"}
+            }), encoding="utf-8")
+            (root / "pubchem_mismatch_adme.json").write_text(json.dumps({
+                "Record": {"RecordNumber": 999999, "RecordTitle": "Unrelated Compound"}
+            }), encoding="utf-8")
+
+            result = audit_catalog(root, root / "missing.db")
+            states = {item["name"]: item["support_state"] for item in result["support_states"]}
+
+            self.assertEqual(states["ibuprofen"], "partial_profile")
+            self.assertEqual(states["naproxen"], "dataset_only")
+            self.assertEqual(states["mismatch"], "ambiguous_identity")
+            self.assertNotIn("complete_profile", result["support_state_counts"])
+            self.assertIn("no_verified_source_record", result["support_state_definitions"])
+
 if __name__ == "__main__": unittest.main()
