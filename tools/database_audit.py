@@ -32,6 +32,7 @@ def load_medicine_profiles(db_path=None, default_path=None):
         "exists": False if not is_postgres else None,
         "table_found": False,
         "records": 0,
+        "records_loaded": 0,
     }
     if not is_postgres:
         path = Path(configured).expanduser() if configured else None
