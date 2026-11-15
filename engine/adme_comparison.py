@@ -500,16 +500,20 @@ def _extract_population_context(evidence):
 
     text = " ".join(text_parts).lower()
 
-    if not any(key in explicit for key in ("species", "population")) and text:
-        if re.search(r"\b(rats?|mice|mouse|murine|dogs?|canine|monkeys?|primates?|rabbits?|feline|cats?)\b", text):
-            explicit["species"] = "animal"
-        elif re.search(r"\bhumans?|healthy volunteers?|human subjects?\b", text):
-            explicit["species"] = "human"
+    if text:
+        # Infer each missing context dimension independently. An explicit
+        # species must not suppress population extraction (or vice versa).
+        if "species" not in explicit:
+            if re.search(r"\b(rats?|mice|mouse|murine|dogs?|canine|monkeys?|primates?|rabbits?|feline|cats?)\b", text):
+                explicit["species"] = "animal"
+            elif re.search(r"\bhumans?|healthy volunteers?|human subjects?\b", text):
+                explicit["species"] = "human"
 
-        if re.search(r"\b(paediatric|pediatric|children|child|adolescents?)\b", text):
-            explicit["population"] = "paediatric"
-        elif re.search(r"\b(adults?|adult patients?)\b", text):
-            explicit["population"] = "adult"
+        if "population" not in explicit:
+            if re.search(r"\b(paediatric|pediatric|children|child|adolescents?)\b", text):
+                explicit["population"] = "paediatric"
+            elif re.search(r"\b(adults?|adult patients?)\b", text):
+                explicit["population"] = "adult"
 
     if "dose_condition" not in explicit and text:
         overdose = re.search(r"\b(?:overdose|overdosed)\b", text)
