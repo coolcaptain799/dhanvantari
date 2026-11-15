@@ -128,6 +128,9 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             "scientific_validity_assessed": False,
         }
 
+    if profile.get("schema_version") != "2.0":
+        fatal.append("schema_version_not_2.0")
+
     identity = profile.get("identity")
     if not isinstance(identity, dict):
         fatal.append("identity_missing_or_not_object")
