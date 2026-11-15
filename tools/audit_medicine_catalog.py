@@ -123,11 +123,20 @@ def _inventory_datasets(root: Path, source_errors: list, profiles=None):
                     or normalized_file_name in normalized_title
                     or normalized_title in normalized_file_name
                 ))
+                # Count PubChem compound records, not top-level JSON keys.
+                # A normal PUG-View response is a mapping with one "Record"
+                # object; len(value) would count wrapper keys and overstate
+                # the number of compounds in the dataset.
+                record_count = (
+                    len(value.get("Record", []))
+                    if isinstance(value.get("Record"), list)
+                    else 1 if isinstance(value.get("Record"), dict) else 0
+                )
                 datasets.append({
                     "source": str(path.relative_to(root)),
                     "json_valid": True,
                     "top_level_keys": sorted(value.keys()),
-                    "record_count": len(value) if isinstance(value, (list, dict)) else None,
+                    "record_count": record_count,
                     "pubchem_cid": record.get("RecordNumber"),
                     "record_title": record_title,
                     "filename_identity": filename_name,
