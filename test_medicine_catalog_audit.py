@@ -110,6 +110,17 @@ class MedicineCatalogAuditTests(unittest.TestCase):
             self.assertNotIn("complete_profile", result["support_state_counts"])
             self.assertIn("no_verified_source_record", result["support_state_definitions"])
 
+    def test_dataset_identity_requires_exact_normalized_title_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pubchem_met_adme.json").write_text(json.dumps({
+                "Record": {"RecordNumber": 999, "RecordTitle": "Metformin"}
+            }), encoding="utf-8")
+            result = audit_catalog(root, root / "missing.db")
+            dataset = result["datasets"][0]
+            self.assertFalse(dataset["source_identity_consistent"])
+            self.assertEqual(dataset["support_state"], "ambiguous_identity")
+
     def test_missing_special_population_domains_are_reported_as_unassessed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
