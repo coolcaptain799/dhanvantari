@@ -630,7 +630,7 @@ def get_drug_concepts(medicine_name):
         return {
             "status": "error",
             "input_name": medicine_name,
-            "message": str(e)
+            "message": safe_exception_message("RxNorm", e)
         }
 
 
