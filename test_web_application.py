@@ -120,6 +120,17 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         summary = build_unified_medicine_profile_summary(record)
         self.assertEqual(summary["domains"]["admet"]["status"], "not_reported")
 
+
+    def test_quantitative_pk_evidence_panel_is_present_and_wired(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        html = (Path(STATIC_DIR) / "index.html").read_text(encoding="utf-8")
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        self.assertIn("pk-observation-list", html)
+        self.assertIn("pk.quantitative_parameters", javascript)
+        self.assertIn("Field-level ADME evidence and provenance", javascript)
+        self.assertIn("source_text", javascript)
+
     def test_combination_ddi_controls_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR
