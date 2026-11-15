@@ -500,12 +500,20 @@
     const validSdf = sdf.trim().endsWith('$$$$');
     const dimensionality = structure.dimensionality || chemistry.structure_dimensionality || 'unknown';
     if (!validSdf) {
-      status.textContent = 'No valid structure record was returned for this medicine.';
+      status.textContent = 'No verified 3D coordinate record was returned. The molecular descriptor panel below may still contain a verified SMILES identifier.';
+      const fallback = document.createElement('div');
+      fallback.className = 'empty-state molecule-fallback';
+      fallback.textContent = '3D molecular coordinates are not available in this response. Dhanvantari will not invent a molecular shape.';
+      host.append(fallback);
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
       return;
     }
     if (!window.$3Dmol || typeof window.$3Dmol.createViewer !== 'function') {
       status.textContent = `Structure data available (${dimensionality.toUpperCase()}), but the interactive viewer library could not be loaded.`;
+      const fallback = document.createElement('div');
+      fallback.className = 'empty-state molecule-fallback';
+      fallback.textContent = 'The structure viewer library did not load. The source structure is retained in the evidence record.';
+      host.append(fallback);
       smiles.textContent = chemistry.isomeric_smiles || chemistry.smiles || '';
       return;
     }
@@ -646,7 +654,7 @@
     $('journey-step-count').textContent = 'Step ' + (activeJourneyStep + 1) + ' of ' + journeySteps.length;
     $('journey-progress-fill').style.width = ((activeJourneyStep + 1) / journeySteps.length * 100) + '%';
     const particle = $('journey-particle');
-    if (particle) particle.style.transform = 'translateX(' + (activeJourneyStep * 100) + '%)';
+    if (particle) particle.style.left = (8 + activeJourneyStep * 16.8) + '%';
     $('journey-prev').disabled = activeJourneyStep === 0;
     $('journey-next').disabled = activeJourneyStep === journeySteps.length - 1;
   }
