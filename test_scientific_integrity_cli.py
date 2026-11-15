@@ -1,0 +1,50 @@
+"""Command-line regression tests for the scientific-integrity audit."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.validate_scientific_integrity import main
+
+
+class ScientificIntegrityAuditCliTests(unittest.TestCase):
+    def test_default_database_argument_is_optional_and_report_is_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "reports" / "audit.json"
+            with patch.object(sys, "argv", [
+                "validate_scientific_integrity.py",
+                "--root", str(root),
+                "--output", str(output),
+            ]):
+                exit_code = main()
+
+            self.assertEqual(exit_code, 0)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["profile_count"], 0)
+            self.assertEqual(report["database_inventory"]["records_loaded"], 0)
+            self.assertIn("no external retrieval", report["audit_scope"])
+
+    def test_explicit_database_url_is_passed_through_without_path_coercion(self):
+        from tools.validate_scientific_integrity import _load_profiles
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("tools.validate_scientific_integrity.load_medicine_profiles") as loader:
+                loader.return_value = (
+                    {"records_loaded": 0}, [], []
+                )
+                profiles, database, errors = _load_profiles(
+                    root, "postgresql://user:pass@example.invalid/db", []
+                )
+            self.assertEqual(profiles, [])
+            self.assertEqual(errors, [])
+            self.assertEqual(database["records_loaded"], 0)
+            self.assertEqual(loader.call_args.args[0], "postgresql://user:pass@example.invalid/db")
+            self.assertEqual(loader.call_args.args[1], root / "data" / "dhanvantari.db")
+
+
+if __name__ == "__main__":
+    unittest.main()
