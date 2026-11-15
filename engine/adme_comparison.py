@@ -488,7 +488,7 @@ def _extract_population_context(evidence):
                 collect_text(child)
 
     if isinstance(evidence, dict):
-        for key in ("population", "species", "study_population", "dose_condition"):
+        for key in ("population", "species", "study_population", "dose_condition", "route", "formulation"):
             value = evidence.get(key)
             if isinstance(value, str) and value.strip():
                 explicit[key] = value.strip().lower()
@@ -1184,9 +1184,25 @@ def compare_field_evidence(
             _population_context_compatibility(evidence_a, evidence_b)
         )
 
+        # Apply context boundaries to ADME comparisons where the context
+        # changes the meaning of the measured endpoint. Route/formulation
+        # are restricted to absorption/exposure fields.
+        absorption_context_fields = {
+            "absorption.tmax",
+            "absorption.bioavailability",
+            "absorption.cmax",
+        }
+        applicable_mismatches = {
+            "species", "population", "study_population", "dose_condition"
+        }
+        if field_name in absorption_context_fields:
+            applicable_mismatches.update({"route", "formulation"})
+        relevant_context_mismatch = any(
+            key in applicable_mismatches for key in context_mismatches
+        )
         if (
-            field_name == "elimination.half_life"
-            and context_status == "context_incompatible"
+            context_status == "context_incompatible"
+            and relevant_context_mismatch
         ):
             comparison = "context_incompatible"
         else:
