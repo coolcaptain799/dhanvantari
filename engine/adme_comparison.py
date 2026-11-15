@@ -501,19 +501,33 @@ def _extract_population_context(evidence):
     text = " ".join(text_parts).lower()
 
     if text:
-        # Infer each missing context dimension independently. An explicit
-        # species must not suppress population extraction (or vice versa).
+        # Infer each missing context dimension independently, but only when
+        # the source text points to one unambiguous category.
         if "species" not in explicit:
-            if re.search(r"\b(rats?|mice|mouse|murine|dogs?|canine|monkeys?|primates?|rabbits?|feline|cats?)\b", text):
-                explicit["species"] = "animal"
-            elif re.search(r"\bhumans?|healthy volunteers?|human subjects?\b", text):
-                explicit["species"] = "human"
+            animal_mentioned = bool(re.search(
+                r"\b(rats?|mice|mouse|murine|dogs?|canine|monkeys?|primates?|rabbits?|feline|cats?)\b",
+                text,
+            ))
+            human_mentioned = bool(re.search(
+                r"\bhumans?|healthy volunteers?|human subjects?\b",
+                text,
+            ))
+            if animal_mentioned != human_mentioned:
+                explicit["species"] = "animal" if animal_mentioned else "human"
 
         if "population" not in explicit:
-            if re.search(r"\b(paediatric|pediatric|children|child|adolescents?)\b", text):
-                explicit["population"] = "paediatric"
-            elif re.search(r"\b(adults?|adult patients?)\b", text):
-                explicit["population"] = "adult"
+            paediatric_mentioned = bool(re.search(
+                r"\b(paediatric|pediatric|children|child|adolescents?)\b",
+                text,
+            ))
+            adult_mentioned = bool(re.search(
+                r"\b(adults?|adult patients?)\b",
+                text,
+            ))
+            if paediatric_mentioned != adult_mentioned:
+                explicit["population"] = (
+                    "paediatric" if paediatric_mentioned else "adult"
+                )
 
     if "dose_condition" not in explicit and text:
         overdose = re.search(r"\b(?:overdose|overdosed)\b", text)
