@@ -15,7 +15,7 @@ _METADATA_KEYS = {
     "source_statuses", "source_assessment", "source_priority",
     "source_count", "source_status_counts", "provenance",
     "descriptor_metadata", "interpretation_policy", "confidence",
-    "data_coverage", "populated_fields", "populated_field_count",
+    "data_coverage", "evidence_coverage", "evidence_mapping", "summary_type", "populated_fields", "populated_field_count",
     "other_identifiers", "message", "errors", "warnings",
 }
 _EMPTY_STATUS_VALUES = {
