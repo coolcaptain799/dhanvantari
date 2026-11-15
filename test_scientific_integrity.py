@@ -1,0 +1,93 @@
+import unittest
+
+from engine.scientific_integrity import audit_profile_collection, audit_scientific_integrity
+
+
+def base_profile():
+    return {
+        "schema_version": "2.0",
+        "profile_type": "active_ingredient",
+        "identity": {"generic_name": "example", "ingredient_rxnorm_id": "123"},
+        "admet": {"prediction_status": "not_assessed"},
+        "special_populations": {
+            "pregnancy": None, "lactation": None, "pediatric": None,
+            "geriatric": None, "renal": None, "hepatic": None,
+        },
+    }
+
+
+class ScientificIntegrityTests(unittest.TestCase):
+    def test_missing_admet_and_population_data_remain_coverage_gaps(self):
+        result = audit_scientific_integrity(base_profile(), "fixture")
+        self.assertTrue(result["structurally_valid"])
+        self.assertIn("admet_not_assessed", result["coverage_gaps"])
+        self.assertEqual(len(result["coverage_gaps"]), 7)
+        self.assertFalse(result["scientific_validity_assessed"])
+
+    def test_evidence_requires_core_fields_and_traceable_reference(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacokinetics": {
+                "half_life": [{
+                    "value": "2 hours",
+                    "source": "DailyMed",
+                    "evidence_type": "regulatory_label",
+                    "evidence": {"set_id": "abc-123", "section": "Clinical Pharmacology"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 1)
+        self.assertEqual(result["traceable_evidence_count"], 1)
+        self.assertEqual(result["evidence_records"][0]["status"], "context_incomplete")
+        self.assertIn("numeric_scientific_claims_have_incomplete_context", result["warnings"])
+
+    def test_numeric_pk_claim_with_context_is_traceable(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacokinetics": {
+                "half_life": [{
+                    "value": 2,
+                    "source": "DailyMed",
+                    "evidence_type": "regulatory_label",
+                    "route": "oral",
+                    "formulation": "tablet",
+                    "population": "adult human",
+                    "dose": "400 mg",
+                    "evidence": {"set_id": "abc-123", "section": "Clinical Pharmacology"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_records"][0]["status"], "traceable_metadata_present")
+        self.assertEqual(result["evidence_records"][0]["numeric_context_gaps"], [])
+
+    def test_missing_reference_is_reported_not_deleted(self):
+        profile = base_profile()
+        profile["chemistry"] = {
+            "molecular_weight": [{
+                "value": 123.4, "source": "PubChem", "evidence_type": "computed_descriptor",
+            }]
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 1)
+        self.assertEqual(result["evidence_records"][0]["status"], "traceability_incomplete")
+        self.assertEqual(result["evidence_records"][0]["missing_core_fields"], [])
+
+    def test_invalid_profile_identity_is_structural_failure(self):
+        profile = base_profile()
+        profile["identity"] = {}
+        result = audit_scientific_integrity(profile)
+        self.assertFalse(result["structurally_valid"])
+        self.assertIn("canonical_identity_name_missing", result["fatal_issues"])
+
+    def test_collection_summary_does_not_call_profiles_clinically_validated(self):
+        result = audit_profile_collection([("example", base_profile())])
+        self.assertEqual(result["profile_count"], 1)
+        self.assertEqual(result["structurally_valid_count"], 1)
+        self.assertFalse(result["scientific_validity_assessed"])
+        self.assertEqual(result["release_boundary"], "medicine_information_and_evidence_traceability_demonstration_only")
+
+
+if __name__ == "__main__":
+    unittest.main()
