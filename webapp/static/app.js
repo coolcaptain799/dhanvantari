@@ -78,6 +78,38 @@
 
   initializeBrowserSession();
 
+  // A valid browser session can expire while the application remains open.
+  // Treat API 401 responses as a session boundary, not as a generic lookup error.
+  function showSessionExpired() {
+    const loginPanel = $("login-panel");
+    const application = $("application-content");
+    const logoutButton = $("logout-button");
+    if (application) application.hidden = true;
+    if (loginPanel) loginPanel.hidden = false;
+    if (logoutButton) logoutButton.hidden = true;
+    if ($("login-password")) $("login-password").value = "";
+    if ($("login-message")) $("login-message").textContent = "Your session has expired. Please sign in again.";
+    if (results) {
+      results.hidden = true;
+      results.replaceChildren();
+    }
+    if (input) input.value = "";
+    for (const id of ["ddi-check-result", "ddi-combination-result"]) {
+      const target = $(id);
+      if (target) target.replaceChildren();
+    }
+    setNotice("", false);
+  }
+
+  async function readApiJson(response) {
+    const payload = await response.json();
+    if (response.status === 401) {
+      showSessionExpired();
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    return payload;
+  }
+
   function setNotice(message, isError = true) {
     notice.textContent = message;
     notice.hidden = !message;
@@ -420,7 +452,7 @@
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ perpetrator_drug: perpetrator, affected_drug: affected })
         });
-        const payload = await response.json();
+        const payload = await readApiJson(response);
         if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Pairwise interaction assessment failed.');
         renderDdiResult(payload);
       } catch (error) {
@@ -449,7 +481,7 @@
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify({ perpetrator_product: perpetrator, affected_product: affected })
           });
-          const payload = await response.json();
+          const payload = await readApiJson(response);
           if (!response.ok && response.status !== 422) throw new Error(payload.message || "Combination assessment failed.");
           appendTextElement(target, "strong", "Assessment: " + (payload.status || "unknown"), "");
           appendTextElement(target, "p", "Ingredient pairs: " + Number(payload.pair_count || 0) + " · Evaluated: " + Number(payload.evaluated_pair_count || 0) + " · Complete: " + (payload.analysis_complete === true ? "Yes" : "No"), "muted small");
@@ -1007,7 +1039,7 @@
     setNotice('Searching scientific sources and assembling the medicine profile. This may take a little longer when providers respond slowly.', false);
     try {
       const response = await fetch(`/api/medicine?q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
-      const payload = await response.json();
+      const payload = await readApiJson(response);
       if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Medicine lookup failed.');
       showRecord(payload.record, query);
     } catch (error) {
