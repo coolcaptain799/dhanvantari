@@ -1,5 +1,6 @@
 import re
 from time import perf_counter
+from APIs.provider_errors import classify_provider_exception
 from database.drug_record import DrugRecord
 
 from engine.identity_resolver import (
@@ -93,16 +94,16 @@ from engine.source_integration import build_source_integration_report
 
 
 def _safe_call(function, *args, **kwargs):
+    """Run an optional source operation without exposing exception details.
 
+    Provider adapters normally return their own sanitized payloads. This
+    fallback protects the aggregation boundary when an adapter, mapper, or
+    internal extraction helper raises before returning one.
+    """
     try:
         return function(*args, **kwargs)
-
-    except Exception as e:
-
-        return {
-            "status": "error",
-            "message": str(e)
-        }
+    except Exception as exc:
+        return classify_provider_exception("Dhanvantari source operation", exc)
 
 
 def _timed_safe_call(record, source_name, function, *args, **kwargs):
