@@ -36,8 +36,9 @@ def cookie_security_gaps(set_cookie: str, require_secure: bool = True) -> list[s
 
 
 class DeploymentSmokeTest:
-    def __init__(self, base_url: str, password: str = "", timeout: int = 15):
-        self.base_url = validate_base_url(base_url)
+    def __init__(self, base_url: str, password: str = "", timeout: int = 15, allow_http: bool = False):
+        self.base_url = validate_base_url(base_url, allow_http=allow_http)
+        self.allow_http = allow_http
         self.password = password
         self.timeout = timeout
         self.opener = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -54,7 +55,7 @@ class DeploymentSmokeTest:
         except HTTPError as exc:
             response = exc
         with response:
-            if urlsplit(response.geturl()).scheme != "https":
+            if not self.allow_http and urlsplit(response.geturl()).scheme != "https":
                 raise RuntimeError("HTTPS downgrade redirect")
             raw = response.read()
             data = None
@@ -136,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         url = validate_base_url(args.url, allow_http=args.allow_http)
     except ValueError as exc:
         parser.error(str(exc))
-    return DeploymentSmokeTest(url, os.environ.get("DHANVANTARI_SMOKE_PASSWORD", "")).run()
+    return DeploymentSmokeTest(url, os.environ.get("DHANVANTARI_SMOKE_PASSWORD", ""), allow_http=args.allow_http).run()
 
 
 if __name__ == "__main__":
