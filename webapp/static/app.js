@@ -10,6 +10,7 @@
     const loginPanel = $("login-panel");
     const application = $("application-content");
     const loginForm = $("login-form");
+    const logoutButton = $("logout-button");
     if (!loginPanel || !application || !loginForm) return;
     try {
       const response = await fetch("/api/auth/session", { headers: { Accept: "application/json" }, cache: "no-store" });
@@ -17,9 +18,34 @@
       const authenticated = response.ok && session.authenticated === true;
       loginPanel.hidden = authenticated;
       application.hidden = !authenticated;
+      if (logoutButton) logoutButton.hidden = !session.auth_required;
     } catch (_error) {
       loginPanel.hidden = false;
       application.hidden = true;
+      if (logoutButton) logoutButton.hidden = true;
+    }
+    if (logoutButton) {
+      logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json" }
+          });
+          const payload = await response.json();
+          if (!response.ok || payload.authenticated !== false) throw new Error("Sign-out could not be confirmed.");
+          application.hidden = true;
+          loginPanel.hidden = false;
+          $("login-password").value = "";
+          $("login-message").textContent = "You have signed out.";
+          logoutButton.hidden = true;
+        } catch (_error) {
+          setNotice("Unable to sign out. Please retry.", true);
+        } finally {
+          logoutButton.disabled = false;
+        }
+      });
     }
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -40,6 +66,7 @@
         $("login-password").value = "";
         loginPanel.hidden = true;
         application.hidden = false;
+        if (logoutButton) logoutButton.hidden = false;
         message.textContent = "";
       } catch (error) {
         message.textContent = error.message || "Unable to sign in.";

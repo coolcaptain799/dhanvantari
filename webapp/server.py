@@ -451,7 +451,11 @@ class DhanvantariHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/auth/session":
             session = _cookie_value(self.headers.get("Cookie", ""), SESSION_COOKIE_NAME)
             auth_required = os.environ.get("DHANVANTARI_AUTH_REQUIRED", "0").strip().lower() in {"1", "true", "yes"} or os.environ.get("DHANVANTARI_ENV", "").strip().lower() == "production"
-            self._send_json(200, {"status": "success", "authenticated": (not auth_required) or _valid_session_token(session)})
+            self._send_json(200, {
+                "status": "success",
+                "authenticated": (not auth_required) or _valid_session_token(session),
+                "auth_required": auth_required,
+            })
             return
 
         # Liveness and readiness probes must remain reachable by the hosting

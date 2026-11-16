@@ -87,7 +87,40 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertIn("Medication Understanding", body)
         self.assertIn("/assets/app.js", body)
+        self.assertIn('id="application-content" hidden', body)
+        self.assertIn('id="logout-button"', body)
 
+
+
+
+    def test_auth_session_reports_auth_requirement_without_exposing_session_token(self):
+        with patch.dict(os.environ, {"DHANVANTARI_AUTH_REQUIRED": "1"}, clear=False):
+            status, payload = self.get_json("/api/auth/session")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["auth_required"])
+        self.assertFalse(payload["authenticated"])
+        self.assertNotIn("token", payload)
+
+    def test_browser_logout_expires_http_only_session_cookie(self):
+        with patch.dict(os.environ, {
+            "DHANVANTARI_AUTH_REQUIRED": "1",
+            "DHANVANTARI_API_TOKEN": "a" * 40,
+            "DHANVANTARI_WEB_PASSWORD": "correct horse battery staple",
+            "DHANVANTARI_SESSION_SECRET": "s" * 40,
+        }, clear=False):
+            request = Request(
+                f"http://127.0.0.1:{self.port}/api/auth/logout",
+                data=b"",
+                headers={"Content-Length": "0"},
+                method="POST",
+            )
+            with urlopen(request, timeout=3) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+                cookie = response.headers.get("Set-Cookie", "")
+            self.assertEqual(payload["authenticated"], False)
+            self.assertIn("Max-Age=0", cookie)
+            self.assertIn("HttpOnly", cookie)
+            self.assertIn("SameSite=Strict", cookie)
 
     def test_scientific_experience_sections_are_present_and_wired(self):
         from pathlib import Path
