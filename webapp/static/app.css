@@ -36,3 +36,25 @@
 .pathway-evidence-list{display:grid;gap:7px;margin-top:10px;padding:12px;border:1px solid #dce8ef;border-radius:10px;background:#f8fbfd}.pathway-node{padding:8px 10px;border-left:3px solid #0b8d86;background:#fff;border-radius:5px;font-size:11px;color:#29475d;line-height:1.45}.pathway-evidence-list .muted{padding-left:12px}
 
 .pk-observation-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}.pk-observation-list h4{grid-column:1/-1;margin:12px 0 2px;font-size:12px;color:#145b8f}.pk-observation-card,.pk-evidence-row{padding:12px;border:1px solid #e1e9ef;border-radius:10px;background:#fbfdff;min-width:0}.pk-observation-card>strong,.pk-evidence-row>strong{display:block;font-size:11px;color:#087e78;text-transform:capitalize}.pk-observation-value{font-size:16px;font-weight:750;color:#17324d;margin:6px 0}.pk-observation-card details,.pk-evidence-row details{margin-top:8px}.pk-observation-card summary,.pk-evidence-row summary{font-size:10px}.pk-observation-card .body-copy,.pk-evidence-row .body-copy{font-size:10px;margin:8px 0;line-height:1.5}@media(max-width:760px){.pk-observation-list{grid-template-columns:1fr}}
+
+/* Submission polish: accessible animated science-guide hero. */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);align-items:center;gap:28px;max-width:none;padding:66px 0 48px;min-height:450px}
+.hero-copy{position:relative;z-index:2;min-width:0}.hero-copy .intro{max-width:610px}
+.hero-trust-row{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:18px;color:#557184;font-size:10px;font-weight:650}
+.hero-trust-row span{display:flex;align-items:center;gap:6px}.hero-trust-row i{width:6px;height:6px;border-radius:50%;background:#159b8c;box-shadow:0 0 0 3px #159b8c1c}
+.hero-visual{position:relative;min-height:370px;display:grid;place-items:center;isolation:isolate;overflow:hidden;border:1px solid #dce9ed;border-radius:28px;background:radial-gradient(ellipse at 50% 46%,#e4f6f1 0,#f0f7f9 48%,#f8fbfd 78%);box-shadow:0 22px 55px rgba(16,42,67,.08)}
+.hero-person{position:relative;z-index:2;width:min(66%,260px);height:330px;display:grid;place-items:center;animation:heroFloat 5.5s ease-in-out infinite}
+.hero-person svg{height:100%;width:100%;filter:drop-shadow(0 16px 18px rgba(26,93,112,.13))}
+.hero-orbit{position:absolute;z-index:1;border:1px solid rgba(25,133,139,.2);border-radius:50%;transform:rotate(-18deg)}
+.orbit-one{width:290px;height:290px;animation:orbitSpin 26s linear infinite}.orbit-two{width:350px;height:210px;border-style:dashed;transform:rotate(38deg);animation:orbitSpin 34s linear infinite reverse}
+.hero-float-card{position:absolute;z-index:3;display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid rgba(210,228,234,.95);border-radius:12px;background:rgba(255,255,255,.9);box-shadow:0 10px 26px rgba(16,42,67,.09);backdrop-filter:blur(8px);animation:cardDrift 5s ease-in-out infinite}
+.hero-float-card b,.hero-float-card small{display:block}.hero-float-card b{font-size:10px;color:#17324d}.hero-float-card small{font-size:9px;color:#718397;margin-top:3px}
+.float-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#e8f5f2;color:#087e78;font-size:19px}
+.float-source{top:17%;left:4%}.float-molecule{top:22%;right:3%;animation-delay:-1.8s}.float-status{bottom:13%;left:10%;animation-delay:-3s}.status-dot{width:8px;height:8px;border-radius:50%;background:#d2a14a;box-shadow:0 0 0 4px #d2a14a20}
+.hero-glow{position:absolute;inset:auto 12% 4%;height:28px;border-radius:50%;background:#78b8b2;filter:blur(28px);opacity:.28}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes orbitSpin{to{rotate:360deg}}
+@keyframes cardDrift{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@media(max-width:850px){.hero{grid-template-columns:1fr;gap:22px;padding:48px 0 34px}.hero-visual{min-height:330px;max-width:560px;width:100%;margin:0 auto}.hero-person{height:290px}}
+@media(max-width:430px){.hero-visual{min-height:280px;border-radius:20px}.hero-person{height:245px}.hero-float-card{padding:8px 9px}.hero-float-card b{font-size:9px}.hero-float-card small{font-size:8px}.float-source{left:2%}.float-molecule{right:2%}.float-status{left:4%;bottom:8%}.hero-trust-row{gap:8px 12px}}
+@media(prefers-reduced-motion:reduce){.hero-person,.hero-orbit,.hero-float-card{animation:none!important}.hero-orbit{rotate:0deg}}
