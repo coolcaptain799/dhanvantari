@@ -122,6 +122,18 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
             self.assertIn("HttpOnly", cookie)
             self.assertIn("SameSite=Strict", cookie)
 
+    def test_browser_session_expiry_returns_to_login_and_clears_visible_results(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        self.assertIn("function showSessionExpired()", javascript)
+        self.assertIn('application.hidden = true;', javascript)
+        self.assertIn('loginPanel.hidden = false;', javascript)
+        self.assertIn('results.replaceChildren();', javascript)
+        self.assertIn('Your session has expired. Please sign in again.', javascript)
+        self.assertIn("async function readApiJson(response)", javascript)
+        self.assertGreaterEqual(javascript.count("await readApiJson(response)"), 3)
+
     def test_scientific_experience_sections_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR
