@@ -21,15 +21,38 @@
     </section>
     <div id="application-content">
     <section class="hero">
-      <p class="eyebrow">EVIDENCE-LED MEDICINE EXPLORER</p>
-      <h1>Understand the medicine.<br><span>Understand the evidence.</span></h1>
-      <p class="intro">Explore medicine identity, pharmacology, pharmacokinetics, safety information, and the sources behind each finding.</p>
-      <form id="search-form" class="search-form">
-        <label class="sr-only" for="medicine-query">Medicine name</label>
-        <input id="medicine-query" name="q" maxlength="160" placeholder="Search a medicine (e.g., acetaminophen)" autocomplete="off" required>
-        <button id="search-button" type="submit">Explore medicine <span aria-hidden="true">→</span></button>
-      </form>
-      <p class="search-hint">Use a generic name, brand name, or specific product name.</p>
+      <div class="hero-copy">
+        <p class="eyebrow">EVIDENCE-LED MEDICINE EXPLORER</p>
+        <h1>Understand the medicine.<br><span>Understand the evidence.</span></h1>
+        <p class="intro">Explore medicine identity, pharmacology, pharmacokinetics, safety information, and the sources behind each finding.</p>
+        <form id="search-form" class="search-form">
+          <label class="sr-only" for="medicine-query">Medicine name</label>
+          <input id="medicine-query" name="q" maxlength="160" placeholder="Search a medicine (e.g., paracetamol)" autocomplete="off" required>
+          <button id="search-button" type="submit">Explore medicine <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="search-hint">Search by generic, brand, or product name. Evidence availability varies by medicine.</p>
+        <div class="hero-trust-row"><span><i></i> Source-linked information</span><span><i></i> Transparent unknowns</span><span><i></i> Research &amp; education</span></div>
+      </div>
+      <div class="hero-visual" aria-label="Animated scientific illustration of a human figure and connected medicine evidence" role="img">
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        <div class="hero-person">
+          <svg viewBox="0 0 260 360" aria-hidden="true">
+            <defs><linearGradient id="personFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8f5ef"/><stop offset="1" stop-color="#7fc8c5"/></linearGradient><linearGradient id="personLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#62d6c5"/><stop offset="1" stop-color="#4c8fc0"/></linearGradient></defs>
+            <circle cx="130" cy="55" r="34" fill="url(#personFill)" stroke="#5caaa9" stroke-width="2"/>
+            <path d="M94 104 Q130 88 166 104 L190 205 Q176 220 160 211 L151 170 L160 330 L130 330 L120 225 L110 330 L80 330 L99 170 L90 211 Q74 220 70 205Z" fill="url(#personFill)" fill-opacity=".78" stroke="#5caaa9" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M130 91 L130 321 M101 115 Q130 139 159 115 M104 160 Q130 183 156 160" fill="none" stroke="url(#personLine)" stroke-width="2" stroke-dasharray="4 6"/>
+            <circle cx="130" cy="150" r="17" fill="#f4c77d" fill-opacity=".88" stroke="#d6a65f" stroke-width="2"/>
+            <path d="M130 169 C105 182 108 211 130 216 C152 211 155 182 130 169Z" fill="#e9a08c" stroke="#c97970" stroke-width="2"/>
+            <path d="M111 224 Q130 207 149 224 Q154 246 130 254 Q106 246 111 224Z" fill="#8db7d7" fill-opacity=".85" stroke="#5f91b5" stroke-width="2"/>
+            <path d="M130 253 C112 265 114 289 130 295 C146 289 148 265 130 253Z" fill="#9cc9a1" stroke="#6da477" stroke-width="2"/>
+            <g fill="#fff" stroke="#398e91" stroke-width="2"><circle cx="130" cy="55" r="5"/><circle cx="130" cy="150" r="4"/><circle cx="130" cy="235" r="4"/></g>
+          </svg>
+        </div>
+        <div class="hero-float-card float-source"><span class="float-icon">◎</span><span><b>Evidence sources</b><small>Traceable records</small></span></div>
+        <div class="hero-float-card float-molecule"><span class="float-icon">⌬</span><span><b>Medicine science</b><small>Identity · PK · ADME</small></span></div>
+        <div class="hero-float-card float-status"><span class="status-dot"></span><span><b>Unknown stays unknown</b><small>No invented conclusions</small></span></div>
+        <div class="hero-glow"></div>
+      </div>
     </section>
 
     <section id="notice" class="notice" role="status" aria-live="polite" hidden></section>
