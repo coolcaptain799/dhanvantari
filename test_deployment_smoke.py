@@ -34,6 +34,11 @@ class DeploymentSmokeUtilityTests(unittest.TestCase):
             ["samesite=strict", "secure"],
         )
 
+    def test_smoke_runner_accepts_http_only_when_explicitly_enabled(self):
+        smoke = DeploymentSmokeTest("http://127.0.0.1:8000", allow_http=True)
+        self.assertTrue(smoke.allow_http)
+        self.assertEqual(smoke.base_url, "http://127.0.0.1:8000")
+
     def test_smoke_test_never_echoes_password_in_its_result_state(self):
         secret = "a-very-private-smoke-password"
         smoke = DeploymentSmokeTest("https://dhanvantari.example", password=secret)
