@@ -22,7 +22,7 @@ The repository contains:
 - Browser medicine explorer with molecular structure viewing, evidence coverage, pharmacology, PK/ADME, safety-label and interaction evidence surfaces.
 - Automated regression, API contract, security-boundary and database integration checks.
 
-Recent merged engineering work includes PRs #21–#53. PR #54 proposes a presentation-only animated hero enhancement and must not be described as merged until its CI and merge status are confirmed.
+Recent merged engineering work includes PRs #21–#54. PR #54 adds a presentation-only animated science-guide hero; it does not change the clinical validation boundary.
 
 ## 3. Catalogue and scientific evidence status
 
