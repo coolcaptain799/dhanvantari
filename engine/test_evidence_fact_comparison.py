@@ -268,5 +268,26 @@ class FactComparisonAdapterTests(unittest.TestCase):
         self.assertEqual(report["duplicate_records_suppressed_from_pairing"], 0)
         self.assertEqual(report["candidate_pair_count"], 2)
 
+
+    def test_source_name_case_and_whitespace_variants_are_same_provider(self):
+        report = build_fact_comparison_candidates(
+            [
+                fact("DailyMed"),
+                fact(" dailymed "),
+                fact("ChEMBL"),
+            ],
+            assess_conflict_eligibility,
+        )
+        self.assertEqual(report["candidate_pair_count"], 2)
+        self.assertEqual(report["duplicate_records_suppressed_from_pairing"], 0)
+        pairs = report["eligible_pairs"] + report["ineligible_pairs"]
+        self.assertTrue(
+            all(
+                {pair["source_a"].casefold(), pair["source_b"].casefold()}
+                == {"dailymed", "chembl"}
+                for pair in pairs
+            )
+        )
+
 if __name__ == "__main__":
     unittest.main()
