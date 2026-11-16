@@ -119,15 +119,18 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
     for facts in groups.values():
         by_source = defaultdict(list)
         seen_provenance = defaultdict(set)
+        source_labels = {}
         for fact in facts:
-            source = _clean(fact.get("source"))
+            source_label = _clean(fact.get("source"))
+            source_key = source_label.casefold()
+            source_labels.setdefault(source_key, source_label)
             duplicate_key = _duplicate_provenance_key(fact)
-            if duplicate_key is not None and duplicate_key in seen_provenance[source]:
+            if duplicate_key is not None and duplicate_key in seen_provenance[source_key]:
                 duplicate_records_suppressed += 1
                 continue
             if duplicate_key is not None:
-                seen_provenance[source].add(duplicate_key)
-            by_source[source].append(fact)
+                seen_provenance[source_key].add(duplicate_key)
+            by_source[source_key].append(fact)
 
         sources = sorted(by_source)
         for index, source_a in enumerate(sources):
@@ -161,8 +164,8 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
                             "subject": fact_a.get("subject"),
                             "domain": fact_a.get("domain"),
                             "fact_id": fact_a.get("fact_id"),
-                            "source_a": source_a,
-                            "source_b": source_b,
+                            "source_a": source_labels[source_a],
+                            "source_b": source_labels[source_b],
                             "eligibility": result,
                         }
                         (eligible_pairs if result.get("eligible") is True
