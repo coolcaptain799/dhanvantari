@@ -105,6 +105,9 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("renderScientificExperience(record)", javascript)
         self.assertIn("journey-particle", stylesheet)
         self.assertIn("A concentration-time curve is not fabricated", javascript)
+        self.assertIn("IUPAC chemical name", javascript)
+        self.assertIn("PubChem compound ID", javascript)
+        self.assertIn("iupac_name", javascript)
 
 
     def test_metadata_only_admet_is_not_presented_as_available(self):
