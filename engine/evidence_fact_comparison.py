@@ -6,6 +6,7 @@ does not decide agreement/conflict and never modifies source evidence.
 """
 from collections import defaultdict
 from copy import deepcopy
+import json
 
 
 COMPARABLE_STATUSES = {"normalized_structured", "normalized_class_level"}
@@ -35,10 +36,6 @@ def _pairing_key(fact):
 
     interaction_partner = None
     if domain == "drug_drug_interactions" and status == "normalized_structured":
-        # Enzyme-interaction facts identify the interacting medicine by name.
-        # Reciprocal clinical PK facts instead identify the affected medicine.
-        # Both are required grouping dimensions; otherwise PK exposure ratios
-        # silently disappear from cross-source comparison candidates.
         interaction_partner = (
             _clean(fact.get("interacting_drug"))
             or _clean(fact.get("affected_drug"))
@@ -46,7 +43,6 @@ def _pairing_key(fact):
         if not interaction_partner:
             return None
 
-    # Keep structured and class-level facts in separate groups.
     return (
         subject.casefold(), domain, status, fact_id.casefold(),
         interaction_partner.casefold() if interaction_partner else None,
@@ -64,9 +60,7 @@ def _eligibility_record(fact):
             for key in CONTEXT_KEYS
         },
     }
-    # These normalized records are qualitative/categorical, not numeric PK
-    # measurements. A fixed unit token prevents comparing them with numeric
-    # values or with a different evidence representation.
+    # Comparison candidates are qualitative/categorical, not numeric PK values.
     return {
         "value": deepcopy(fact.get("original_value")),
         "unit": "normalized_qualitative_fact",
@@ -76,12 +70,37 @@ def _eligibility_record(fact):
     }
 
 
+def _duplicate_provenance_key(fact):
+    """Identify only exact repeats with an explicit shared source reference.
+
+    Missing provenance is not evidence of duplication. Distinct source records
+    remain available in the normalized facts inventory regardless of whether
+    a repeat is suppressed from candidate-pair multiplication.
+    """
+    reference = fact.get("source_reference")
+    if not isinstance(reference, dict) or not reference:
+        return None
+    payload = {
+        "fact_id": fact.get("fact_id"),
+        "source_reference": reference,
+        "original_value": fact.get("original_value"),
+        "original_unit": fact.get("original_unit"),
+        "evidence_type": fact.get("evidence_type"),
+        "context": fact.get("context"),
+    }
+    try:
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    except (TypeError, ValueError):
+        return None
+
+
 def build_fact_comparison_candidates(normalized_facts, eligibility_function):
     if not isinstance(normalized_facts, (list, tuple)):
         normalized_facts = []
 
     groups = defaultdict(list)
     excluded = {"not_comparable_status": 0, "missing_required_identity": 0}
+    duplicate_records_suppressed = 0
 
     for fact in normalized_facts:
         key = _pairing_key(fact)
@@ -99,8 +118,16 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
 
     for facts in groups.values():
         by_source = defaultdict(list)
+        seen_provenance = defaultdict(set)
         for fact in facts:
-            by_source[_clean(fact.get("source"))].append(fact)
+            source = _clean(fact.get("source"))
+            duplicate_key = _duplicate_provenance_key(fact)
+            if duplicate_key is not None and duplicate_key in seen_provenance[source]:
+                duplicate_records_suppressed += 1
+                continue
+            if duplicate_key is not None:
+                seen_provenance[source].add(duplicate_key)
+            by_source[source].append(fact)
 
         sources = sorted(by_source)
         for index, source_a in enumerate(sources):
@@ -116,8 +143,6 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
                         except Exception:
                             result = None
 
-                        # A broken or malformed eligibility adapter must not
-                        # crash the report or accidentally qualify evidence.
                         if not isinstance(result, dict) or not isinstance(
                             result.get("eligible"), bool
                         ):
@@ -150,6 +175,7 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
         "candidate_pair_count": candidate_count,
         "eligible_pair_count": len(eligible_pairs),
         "ineligible_pair_count": len(ineligible_pairs),
+        "duplicate_records_suppressed_from_pairing": duplicate_records_suppressed,
         "excluded_record_counts": excluded,
         "eligible_pairs": eligible_pairs,
         "ineligible_pairs": ineligible_pairs,
@@ -158,7 +184,9 @@ def build_fact_comparison_candidates(normalized_facts, eligibility_function):
         "warning": (
             "Eligibility permits a later, domain-specific review only. It is "
             "not agreement, contradiction, clinical truth, or proof of source "
-            "independence. Qualitative facts must not be compared numerically."
+            "independence. Qualitative facts must not be compared numerically. "
+            "Duplicate suppression affects candidate pairing only; original "
+            "evidence records remain retained."
         ),
     }
 
