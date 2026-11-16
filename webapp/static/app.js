@@ -579,23 +579,29 @@
     const chemistry = record.chemistry || {};
     const physical = record.physical_properties || {};
     const physchem = record.physicochemical_properties || {};
+    const identifiers = chemistry.other_identifiers || {};
     const items = [
+      ['IUPAC chemical name', findFirstValue([chemistry, record], ['iupac_name', 'chemical_name', 'IUPACName'])],
       ['Molecular formula', findFirstValue([chemistry, record], ['molecular_formula', 'formula'])],
-      ['Molecular weight', findFirstValue([chemistry, record], ['molecular_weight', 'molecular_weight_g_mol', 'molecular_mass'])],
-      ['Exact mass', findFirstValue([chemistry, record], ['exact_mass', 'monoisotopic_mass'])],
+      ['Molecular weight (g/mol)', findFirstValue([chemistry, record], ['molecular_weight', 'molecular_weight_g_mol', 'molecular_mass'])],
+      ['Exact mass (Da)', findFirstValue([chemistry, record], ['exact_mass', 'monoisotopic_mass'])],
+      ['PubChem compound ID', findFirstValue([identifiers, chemistry], ['pubchem_cid', 'cid'])],
       ['Canonical SMILES', findFirstValue([chemistry], ['canonical_smiles', 'smiles'])],
+      ['Isomeric SMILES', findFirstValue([chemistry], ['isomeric_smiles'])],
+      ['InChI', findFirstValue([chemistry], ['inchi'])],
       ['InChI Key', findFirstValue([chemistry], ['inchikey', 'inchi_key'])],
       ['XLogP / LogP', findFirstValue([physchem, chemistry], ['xlogp', 'logp'])],
       ['pKa', findFirstValue([physchem], ['pka', 'pka_values', 'acidic_pka'])],
       ['H-bond donors / acceptors', (() => { const donors = findFirstValue([physchem], ['hydrogen_bond_donors', 'hydrogen_bond_donor_count', 'h_bond_donors']); const acceptors = findFirstValue([physchem], ['hydrogen_bond_acceptors', 'hydrogen_bond_acceptor_count', 'h_bond_acceptors']); return donors == null && acceptors == null ? null : 'Donors: ' + formatDisplayValue(donors) + ' · Acceptors: ' + formatDisplayValue(acceptors); })()],
-      ['Topological polar surface area', findFirstValue([physchem], ['tpsa', 'topological_polar_surface_area'])],
+      ['Rotatable bonds', findFirstValue([physchem], ['rotatable_bond_count', 'rotatable_bonds'])],
+      ['Topological polar surface area (Å²)', findFirstValue([physchem], ['tpsa', 'topological_polar_surface_area'])],
       ['Solubility', findFirstValue([physical, physchem], ['solubility', 'water_solubility'])],
       ['Melting point', findFirstValue([physical], ['melting_point', 'melting_point_c'])],
       ['Density', findFirstValue([physical], ['density'])]
     ];
     for (const [label, value] of items) addFactTile(target, label, value);
     if (!target.children.length) target.innerHTML = '<div class="empty-state">No molecular descriptors were returned for this record.</div>';
-    $('molecular-facts-note').textContent = 'Only fields returned by the current profile are displayed. Units and evidence context are retained when supplied by the source.';
+    $('molecular-facts-note').textContent = 'IUPAC name and chemical identifiers are retrieved from the identity-validated PubChem record when available. Computed descriptors are not experimental measurements. Missing values remain explicitly unreported.';
   }
 
   function renderPharmacodynamics(record) {
