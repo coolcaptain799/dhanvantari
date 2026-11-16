@@ -91,7 +91,7 @@ class DeploymentSmokeTest:
                        f"HTTP {status}; status={(data or {}).get('status', 'unavailable')}")
 
             status, _, _, data = self.request("/api/health/ready")
-            self.check("PostgreSQL-backed readiness", status == 200 and isinstance(data, dict) and data.get("status") == "ready",
+            self.check("Database readiness", status == 200 and isinstance(data, dict) and data.get("status") == "ready",
                        f"HTTP {status}; status={(data or {}).get('status', 'unavailable')}")
 
             status, _, _, session = self.request("/api/auth/session")
