@@ -239,6 +239,13 @@ def _add_source(record, source_name, result):
 
     if isinstance(result, dict):
 
+        # Preserve stable provider error taxonomy and retry guidance. These
+        # fields are already sanitized by provider adapters / _safe_call.
+        if result.get("error"):
+            source_entry["error"] = result.get("error")
+        if isinstance(result.get("retryable"), bool):
+            source_entry["retryable"] = result.get("retryable")
+
         if result.get("source_url"):
 
             source_entry["source_url"] = result.get(
