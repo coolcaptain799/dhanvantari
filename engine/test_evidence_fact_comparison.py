@@ -186,5 +186,87 @@ class FactComparisonAdapterTests(unittest.TestCase):
         )
 
 
+
+    def test_known_route_mismatch_is_ineligible(self):
+        left = fact(
+            "DailyMed",
+            domain="pharmacokinetics",
+            fact_id="adme:absorption:bioavailability",
+            original_value="80",
+            context={"route": "oral"},
+        )
+        right = fact(
+            "PubChem",
+            domain="pharmacokinetics",
+            fact_id="adme:absorption:bioavailability",
+            original_value="80",
+            context={"route": "intravenous"},
+        )
+        report = build_fact_comparison_candidates(
+            [left, right], assess_conflict_eligibility
+        )
+        self.assertEqual(report["candidate_pair_count"], 1)
+        self.assertEqual(report["ineligible_pair_count"], 1)
+        self.assertIn(
+            "context_mismatch:route",
+            report["ineligible_pairs"][0]["eligibility"]["reasons"],
+        )
+
+    def test_exact_duplicate_with_same_source_reference_is_suppressed_only_for_pairing(self):
+        original = fact(
+            "DailyMed",
+            source_reference={"set_id": "spl-1", "spl_version": "2"},
+            original_value="JAK1 inhibitor evidence",
+            original_unit=None,
+            evidence_type="regulatory_label",
+            context={"population": "adults"},
+        )
+        duplicate = dict(original)
+        independent_source = fact(
+            "ChEMBL",
+            source_reference={"record_id": "chembl-1"},
+            evidence_type="curated",
+            context={"population": "adults"},
+        )
+        report = build_fact_comparison_candidates(
+            [original, duplicate, independent_source],
+            assess_conflict_eligibility,
+        )
+        self.assertEqual(report["normalized_fact_count"], 3)
+        self.assertEqual(report["duplicate_records_suppressed_from_pairing"], 1)
+        self.assertEqual(report["candidate_pair_count"], 1)
+
+    def test_distinct_source_references_remain_distinct_candidates(self):
+        first = fact(
+            "DailyMed",
+            source_reference={"set_id": "spl-1"},
+            evidence_type="regulatory_label",
+        )
+        second = fact(
+            "DailyMed",
+            source_reference={"set_id": "spl-2"},
+            evidence_type="regulatory_label",
+        )
+        other = fact(
+            "ChEMBL",
+            source_reference={"record_id": "chembl-1"},
+            evidence_type="curated",
+        )
+        report = build_fact_comparison_candidates(
+            [first, second, other], assess_conflict_eligibility
+        )
+        self.assertEqual(report["duplicate_records_suppressed_from_pairing"], 0)
+        self.assertEqual(report["candidate_pair_count"], 2)
+
+    def test_records_without_provenance_are_not_assumed_to_be_duplicates(self):
+        first = fact("DailyMed")
+        second = fact("DailyMed")
+        other = fact("ChEMBL")
+        report = build_fact_comparison_candidates(
+            [first, second, other], assess_conflict_eligibility
+        )
+        self.assertEqual(report["duplicate_records_suppressed_from_pairing"], 0)
+        self.assertEqual(report["candidate_pair_count"], 2)
+
 if __name__ == "__main__":
     unittest.main()
