@@ -108,6 +108,8 @@ def build_source_integration_report(source_results: Any) -> dict[str, Any]:
             "source": name,
             "provider": registry.get("provider", name),
             "status": status,
+            "error": item.get("error"),
+            "retryable": item.get("retryable") if isinstance(item.get("retryable"), bool) else None,
             "source_url": item.get("source_url"),
             "source_base_url": registry.get("base_url"),
             "message": item.get("message"),
