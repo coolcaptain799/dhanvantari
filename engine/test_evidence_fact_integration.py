@@ -60,7 +60,6 @@ class EvidenceFactIntegrationTests(unittest.TestCase):
         self.assertIsNone(report["confidence"]["score"])
         self.assertEqual(report["confidence"]["label"], "not_assigned")
 
-
     def test_report_contains_comparison_candidate_summary(self):
         report = build_evidence_report(self._record())
         comparison = report["normalized_facts"]["comparison_candidates"]
@@ -73,7 +72,6 @@ class EvidenceFactIntegrationTests(unittest.TestCase):
         facts = report["normalized_facts"]["facts"]
         self.assertEqual(len(facts), 1)
         self.assertIn("original_value", facts[0])
-
 
     def test_full_report_preserves_adme_value_unit_path_and_source_reference(self):
         record = {
@@ -128,6 +126,7 @@ class EvidenceFactIntegrationTests(unittest.TestCase):
         self.assertEqual(
             fact["source_reference"],
             {
+                "section": "12.3 Pharmacokinetics",
                 "set_id": "spl-example-001",
                 "spl_version": "4",
                 "effective_date": "2026-01-15",
