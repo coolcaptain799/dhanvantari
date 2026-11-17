@@ -21,7 +21,7 @@ def _decode_profile(path: Path):
     for encoding in ("utf-16", "utf-8-sig", "utf-8"):
         try:
             return json.loads(raw.decode(encoding), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"non-standard JSON numeric constant: {value}")) )
-        except (UnicodeError, json.JSONDecodeError):
+        except (UnicodeError, json.JSONDecodeError, ValueError):
             continue
     raise ValueError("profile is not valid UTF-16/UTF-8 JSON")
 
