@@ -206,6 +206,55 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertFalse(result["structurally_valid"])
         self.assertIn("canonical_identity_name_missing", result["fatal_issues"])
 
+    def test_collection_summary_separates_evidence_quality_statuses_and_duplicates(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "mechanism": [
+                    {"value": "missing source", "evidence_type": "study"},
+                    {
+                        "value": "bad source type",
+                        "source": 123,
+                        "evidence_type": "study",
+                        "evidence": {"source_url": "https://example.org/bad"},
+                    },
+                    {"value": "no provenance", "source": "Study A", "evidence_type": "study"},
+                    {
+                        "value": 2,
+                        "source": "Study B",
+                        "evidence_type": "regulatory_label",
+                        "route": "oral",
+                        "formulation": "tablet",
+                        "population": "adult",
+                        "dose": "100 mg",
+                        "evidence": {"source_url": "https://example.org/label"},
+                    },
+                    {
+                        "value": 2,
+                        "source": "Study B",
+                        "evidence_type": "regulatory_label",
+                        "route": "oral",
+                        "formulation": "tablet",
+                        "population": "adult",
+                        "dose": "100 mg",
+                        "evidence": {"source_url": "https://example.org/label"},
+                    },
+                ]
+            }
+        }
+
+        result = audit_profile_collection([("fixture", profile)])
+        summary = result["evidence_quality_summary"]
+        self.assertEqual(summary["evidence_record_count"], 5)
+        self.assertEqual(summary["missing_core_metadata_count"], 1)
+        self.assertEqual(summary["invalid_field_type_count"], 1)
+        self.assertEqual(summary["incomplete_provenance_count"], 1)
+        self.assertEqual(summary["incomplete_scientific_context_count"], 0)
+        self.assertEqual(summary["traceable_metadata_count"], 2)
+        self.assertEqual(summary["duplicate_evidence_group_count"], 1)
+        self.assertEqual(summary["duplicate_evidence_record_count"], 2)
+        self.assertFalse(summary["scientific_validity_assessed"])
+
     def test_collection_summary_does_not_call_profiles_clinically_validated(self):
         result = audit_profile_collection([("example", base_profile())])
         self.assertEqual(result["profile_count"], 1)
