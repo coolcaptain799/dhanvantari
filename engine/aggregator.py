@@ -2799,6 +2799,43 @@ def _populate_logd_interpretation(record):
     return error_result
 
 
+def _build_downstream_retrieval_operations(identity, pubchem):
+    """Build only provider requests whose upstream identity gates are satisfied.
+
+    RxClass requires a resolved RxNorm concept. PubChem PUG-View requires a
+    PubChem CID accepted by the PubChem identity validator. Missing gates are
+    represented as not_applicable by the caller, never as empty evidence.
+    """
+    operations = {}
+
+    rxnorm_id = (
+        identity.get("rxnorm_id")
+        if isinstance(identity, dict) and identity.get("status") == "success"
+        else None
+    )
+    if rxnorm_id:
+        operations["RxClass"] = (
+            get_atc_classes_by_rxcui,
+            (rxnorm_id,),
+            {},
+        )
+
+    pubchem_cid = (
+        _eligible_pubchem_cid(pubchem)
+        if isinstance(pubchem, dict)
+        and pubchem.get("status") in {"success", "partial_success"}
+        else None
+    )
+    if pubchem_cid:
+        operations["PubChem PUG-View"] = (
+            get_pug_view_record_by_cid,
+            (pubchem_cid,),
+            {},
+        )
+
+    return operations
+
+
 def aggregate_medicine(
     medicine_name
 ):
@@ -2999,35 +3036,28 @@ def aggregate_medicine(
             pharmacodynamics
         )
 
-    # Retrieve RxClass and gated PubChem PUG-View before downstream
-    # interpretation. Both operations return payloads only; no worker mutates
-    # the shared DrugRecord.
-    pubchem_cid = _eligible_pubchem_cid(pubchem)
-
-    # RxClass and PubChem PUG-View are retrieval-only operations. Run them
-    # concurrently, then merge their results on the main aggregation thread.
-    retrieval_operations = {
-        "RxClass": (
-            get_atc_classes_by_rxcui,
-            (identity.get("rxnorm_id"),),
-            {},
-        ),
-    }
-    if pubchem_cid:
-        retrieval_operations["PubChem PUG-View"] = (
-            get_pug_view_record_by_cid,
-            (pubchem_cid,),
-            {},
-        )
-
+    # Retrieve only sources whose upstream identity prerequisites are met.
+    # Worker threads return payloads; all record mutation remains sequential.
+    retrieval_operations = _build_downstream_retrieval_operations(
+        identity, pubchem
+    )
     downstream_results = _parallel_safe_calls(record, retrieval_operations)
-    rxclass_result = downstream_results["RxClass"]
+
+    rxclass_result = downstream_results.get(
+        "RxClass",
+        {
+            "status": "not_applicable",
+            "source": "RxClass",
+            "message": "A resolved RxNorm identifier is required for RxClass lookup.",
+        },
+    )
     pubchem_pugview = downstream_results.get(
         "PubChem PUG-View",
         {
-            "status": "no_evidence",
+            "status": "not_applicable",
             "source": "PubChem PUG-View",
             "record": {},
+            "message": "A validated PubChem CID is required for PUG-View lookup.",
         },
     )
 
