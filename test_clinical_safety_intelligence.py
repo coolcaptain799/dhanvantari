@@ -371,11 +371,18 @@ class TestClinicalSafetyIntelligence(unittest.TestCase):
             return fixtures[source_name]
 
         def parallel_results(record, operations):
-            return {
+            fixtures = {
                 "PubChem": {"status": "no_evidence"},
                 "ChEMBL": {"status": "no_evidence"},
                 "openFDA": fda_result,
                 "DailyMed": dailymed_result,
+                "RxClass": {"status": "no_evidence"},
+                "PubChem PUG-View": {"status": "no_evidence", "record": {}},
+            }
+            return {
+                name: fixtures[name]
+                for name in operations
+                if name in fixtures
             }
 
         with patch.object(aggregator, "_timed_safe_call", side_effect=timed_result), \
