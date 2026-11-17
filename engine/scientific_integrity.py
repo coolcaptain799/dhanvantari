@@ -80,11 +80,14 @@ def _evidence_field_type_issues(record: dict) -> list[str]:
         value = record.get(key)
         if _has_content(value) and not isinstance(value, str):
             issues.append(f"{key}_must_be_string")
-    if _has_content(record.get("value")):
+    value = record.get("value")
+    if isinstance(value, float) and not math.isfinite(value):
+        issues.append("value_must_be_finite_json_value")
+    elif _has_content(value):
         try:
-            # Reject NaN, Infinity and non-JSON objects rather than silently
-            # converting them into strings in audit fingerprints.
-            json.dumps(record.get("value"), allow_nan=False)
+            # Reject non-JSON objects rather than silently converting them
+            # into strings in audit fingerprints.
+            json.dumps(value, allow_nan=False)
         except (TypeError, ValueError, OverflowError):
             issues.append("value_must_be_finite_json_value")
     return issues
@@ -189,7 +192,13 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
     for record, path in _iter_evidence_records(profile):
         missing = []
         for key in ("source", "evidence_type", "value"):
-            if key not in record or not _has_content(record.get(key)):
+            value = record.get(key)
+            is_empty = (
+                value is None
+                or (isinstance(value, str) and not value.strip())
+                or (isinstance(value, (dict, list, tuple, set)) and not value)
+            )
+            if key not in record or is_empty:
                 missing.append(key)
         field_type_issues = _evidence_field_type_issues(record)
         provenance_present = _has_provenance(record)
