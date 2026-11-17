@@ -80,6 +80,15 @@ def main():
     report["source_errors"] = errors
     report["source_error_count"] = len(errors)
     report["structural_failure_count"] = report["structurally_invalid_count"]
+    invalid_evidence_statuses = {"insufficient_core_metadata", "invalid_field_types"}
+    report["invalid_evidence_record_count"] = sum(
+        sum(
+            count for status, count in profile.get("evidence_status_counts", {}).items()
+            if status in invalid_evidence_statuses
+        )
+        for profile in report["profiles"]
+    )
+    report["evidence_integrity_failure_count"] = report["invalid_evidence_record_count"]
     report["audit_scope"] = "local profile JSON and SQLite medicine_profiles records; no external retrieval"
     report["limitations"] = [
         "Metadata traceability does not authenticate sources or prove scientific truth.",
@@ -98,7 +107,11 @@ def main():
     print(f"Source errors: {len(errors)}")
     print(f"Report: {args.output}")
     print("NOTE: structural and metadata integrity is not scientific or clinical validation.")
-    return 1 if report["structurally_invalid_count"] or errors else 0
+    return 1 if (
+        report["structurally_invalid_count"]
+        or report["invalid_evidence_record_count"]
+        or errors
+    ) else 0
 
 
 if __name__ == "__main__":
