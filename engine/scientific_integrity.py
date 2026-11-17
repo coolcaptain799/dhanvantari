@@ -270,6 +270,71 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
     if duplicate_group_count:
         warnings.append("duplicate_evidence_records_detected")
 
+    remediation = []
+    if fatal:
+        remediation.append({
+            "priority": "high",
+            "code": "repair_profile_structure",
+            "finding_codes": sorted(set(fatal)),
+            "action": "Repair the profile schema and required identity/domain structure, then rerun the audit.",
+        })
+    if counts.get("insufficient_core_metadata"):
+        remediation.append({
+            "priority": "high",
+            "code": "complete_evidence_core_metadata",
+            "finding_codes": ["insufficient_core_metadata"],
+            "action": "Review each affected claim and populate its source, evidence_type and value with correctly typed information.",
+        })
+    if counts.get("invalid_field_types"):
+        remediation.append({
+            "priority": "high",
+            "code": "correct_evidence_field_types",
+            "finding_codes": ["invalid_field_types"],
+            "action": "Correct malformed source/evidence_type/value fields; do not coerce malformed values into scientific claims.",
+        })
+    if counts.get("traceability_incomplete"):
+        remediation.append({
+            "priority": "medium",
+            "code": "complete_source_provenance",
+            "finding_codes": ["traceability_incomplete"],
+            "action": "Record a retrievable source identifier or reference for each affected claim; provenance presence is not source authentication.",
+        })
+    if counts.get("context_incomplete"):
+        remediation.append({
+            "priority": "medium",
+            "code": "complete_scientific_context",
+            "finding_codes": ["context_incomplete"],
+            "action": "Review the source and record applicable population/species, route, formulation and dose or study context.",
+        })
+    if coverage_gaps:
+        remediation.append({
+            "priority": "medium",
+            "code": "review_unassessed_domains",
+            "finding_codes": sorted(set(coverage_gaps)),
+            "action": "Route unassessed ADMET and special-population domains for evidence review; do not interpret gaps as safety or negative findings.",
+        })
+    if duplicate_group_count:
+        remediation.append({
+            "priority": "low",
+            "code": "review_duplicate_evidence",
+            "finding_codes": ["duplicate_evidence_records_detected"],
+            "action": "Review repeated records against their source documents and retain distinct observations where scientifically justified.",
+        })
+    if "rxnorm_identity_identifier_missing" in warnings:
+        remediation.append({
+            "priority": "medium",
+            "code": "review_medicine_identity_mapping",
+            "finding_codes": ["rxnorm_identity_identifier_missing"],
+            "action": "Review the canonical medicine identity and add a verified RxNorm identifier when an appropriate concept exists.",
+        })
+    if any(code.endswith("_uses_unqualified_negative_assertion") for code in warnings):
+        remediation.append({
+            "priority": "high",
+            "code": "review_unqualified_negative_assertions",
+            "finding_codes": sorted(code for code in warnings if code.endswith("_uses_unqualified_negative_assertion")),
+            "action": "Replace unsupported blanket negative wording with source-linked, population- and context-specific evidence or mark the domain unassessed.",
+        })
+
     return {
         "source": source,
         "name": name.strip() if isinstance(name, str) else None,
@@ -295,6 +360,7 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
         ),
         "evidence_status_counts": dict(sorted(counts.items())),
         "evidence_records": evidence_results,
+        "remediation": remediation,
         "scientific_validity_assessed": False,
         "interpretation": (
             "Structural and metadata traceability audit only. This report does not "
@@ -311,6 +377,11 @@ def audit_profile_collection(profiles: list[tuple[str, Any]]) -> dict:
     for item in results:
         evidence_status_counts.update(item.get("evidence_status_counts", {}))
 
+    remediation_priority_counts = Counter(
+        item["priority"]
+        for profile in results
+        for item in profile.get("remediation", [])
+    )
     evidence_quality_summary = {
         "evidence_record_count": sum(item.get("evidence_record_count", 0) for item in results),
         "status_counts": dict(sorted(evidence_status_counts.items())),
@@ -333,6 +404,11 @@ def audit_profile_collection(profiles: list[tuple[str, Any]]) -> dict:
         "structurally_valid_count": sum(item["structurally_valid"] for item in results),
         "structurally_invalid_count": sum(not item["structurally_valid"] for item in results),
         "evidence_quality_summary": evidence_quality_summary,
+        "remediation_summary": {
+            "profile_count_with_remediation": sum(bool(item.get("remediation")) for item in results),
+            "action_count": sum(len(item.get("remediation", [])) for item in results),
+            "priority_counts": dict(sorted(remediation_priority_counts.items())),
+        },
         "profiles": results,
         "scientific_validity_assessed": False,
         "release_boundary": "medicine_information_and_evidence_traceability_demonstration_only",
