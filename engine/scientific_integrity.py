@@ -307,11 +307,32 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
 def audit_profile_collection(profiles: list[tuple[str, Any]]) -> dict:
     """Audit named profiles and summarize catalogue-level quality gaps."""
     results = [audit_scientific_integrity(profile, source) for source, profile in profiles]
+    evidence_status_counts = Counter()
+    for item in results:
+        evidence_status_counts.update(item.get("evidence_status_counts", {}))
+
+    evidence_quality_summary = {
+        "evidence_record_count": sum(item.get("evidence_record_count", 0) for item in results),
+        "status_counts": dict(sorted(evidence_status_counts.items())),
+        "traceable_metadata_count": evidence_status_counts.get("traceable_metadata_present", 0),
+        "missing_core_metadata_count": evidence_status_counts.get("insufficient_core_metadata", 0),
+        "invalid_field_type_count": evidence_status_counts.get("invalid_field_types", 0),
+        "incomplete_provenance_count": evidence_status_counts.get("traceability_incomplete", 0),
+        "incomplete_scientific_context_count": evidence_status_counts.get("context_incomplete", 0),
+        "duplicate_evidence_group_count": sum(
+            item.get("duplicate_evidence_group_count", 0) for item in results
+        ),
+        "duplicate_evidence_record_count": sum(
+            item.get("duplicate_evidence_record_count", 0) for item in results
+        ),
+        "scientific_validity_assessed": False,
+    }
     return {
         "audit_type": "scientific_integrity_metadata_audit",
         "profile_count": len(results),
         "structurally_valid_count": sum(item["structurally_valid"] for item in results),
         "structurally_invalid_count": sum(not item["structurally_valid"] for item in results),
+        "evidence_quality_summary": evidence_quality_summary,
         "profiles": results,
         "scientific_validity_assessed": False,
         "release_boundary": "medicine_information_and_evidence_traceability_demonstration_only",
