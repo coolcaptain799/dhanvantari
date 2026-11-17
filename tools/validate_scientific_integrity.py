@@ -62,11 +62,11 @@ def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
             json.dumps(decoded, allow_nan=False)
             profiles.append((f"database:{profile_id}", decoded))
             database["records_loaded"] += 1
-        except Exception:
+        except Exception as exc:
             errors.append({
                 "source": f"database:{profile_id}",
                 "error": "profile_record_decode_failed",
-                "exception_type": "ProfileDecodeError",
+                "exception_type": type(exc).__name__,
                 "kind": "database_profile",
             })
     errors.extend(database_errors)
