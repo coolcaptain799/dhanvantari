@@ -88,6 +88,33 @@ class MedicineAPIResponseContractTests(unittest.TestCase):
         self.assertEqual(payload["code"], "MEDICINE_LOOKUP_FAILED")
         self.assertNotIn("detail", payload)
 
+    def test_unsupported_evidence_object_fails_closed_without_leaking_details(self):
+        class UnsupportedEvidence:
+            pass
+
+        record = {
+            "identity": {"generic_name": "paracetamol", "resolution_status": "resolved"},
+            "pharmacology": {
+                "pharmacodynamics": {
+                    "mechanism": [{
+                        "value": "example",
+                        "source": "DailyMed",
+                        "evidence_type": "regulatory_label",
+                        "evidence": {"raw": UnsupportedEvidence()},
+                    }]
+                }
+            },
+        }
+        with patch("webapp.server.aggregate_medicine_dict", return_value=record):
+            status, payload = self.get_error_json()
+
+        self.assertEqual(status, 502)
+        self.assertEqual(payload["status"], "error")
+        self.assertEqual(payload["code"], "MEDICINE_LOOKUP_FAILED")
+        serialized = json.dumps(payload)
+        self.assertNotIn("UnsupportedEvidence", serialized)
+        self.assertNotIn("raw", serialized)
+
     def test_provider_timeout_fails_closed_without_leaking_exception_text(self):
         failure = TimeoutError("private-provider.example token=do-not-disclose")
         with patch("webapp.server.aggregate_medicine_dict", side_effect=failure):
