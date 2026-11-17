@@ -115,6 +115,7 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
             self.assertEqual(report["profile_count"], 0)
             self.assertEqual(report["source_error_count"], 1)
             self.assertEqual(report["source_errors"][0]["kind"], "profile_json")
+            self.assertEqual(report["source_errors"][0]["error"], "profile is not valid UTF-16/UTF-8 JSON")
             self.assertNotIn("NaN", output.read_text(encoding="utf-8"))
 
 
