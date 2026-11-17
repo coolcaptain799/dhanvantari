@@ -88,7 +88,7 @@ class MedicineAPIResponseContractTests(unittest.TestCase):
         self.assertEqual(payload["code"], "MEDICINE_LOOKUP_FAILED")
         self.assertNotIn("detail", payload)
 
-    def test_unsupported_evidence_object_fails_closed_at_json_boundary(self):
+    def test_unsupported_evidence_object_fails_closed_without_leaking_details(self):
         class UnsupportedEvidence:
             pass
 
@@ -108,13 +108,12 @@ class MedicineAPIResponseContractTests(unittest.TestCase):
         with patch("webapp.server.aggregate_medicine_dict", return_value=record):
             status, payload = self.get_error_json()
 
-        self.assertEqual(status, 500)
+        self.assertEqual(status, 502)
         self.assertEqual(payload["status"], "error")
-        self.assertEqual(
-            payload["message"],
-            "The server could not serialize its response safely.",
-        )
-        self.assertNotIn("UnsupportedEvidence", json.dumps(payload))
+        self.assertEqual(payload["code"], "MEDICINE_LOOKUP_FAILED")
+        serialized = json.dumps(payload)
+        self.assertNotIn("UnsupportedEvidence", serialized)
+        self.assertNotIn("raw", serialized)
 
     def test_provider_timeout_fails_closed_without_leaking_exception_text(self):
         failure = TimeoutError("private-provider.example token=do-not-disclose")
