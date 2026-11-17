@@ -16,11 +16,18 @@ from engine.scientific_integrity import audit_profile_collection
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "node_modules"}
 
 
+def _reject_nonstandard_json_constant(value: str):
+    raise ValueError(f"non-standard JSON numeric constant: {value}")
+
+
 def _decode_profile(path: Path):
     raw = path.read_bytes()
     for encoding in ("utf-16", "utf-8-sig", "utf-8"):
         try:
-            return json.loads(raw.decode(encoding), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"non-standard JSON numeric constant: {value}")) )
+            return json.loads(
+                raw.decode(encoding),
+                parse_constant=_reject_nonstandard_json_constant,
+            )
         except (UnicodeError, json.JSONDecodeError, ValueError):
             continue
     raise ValueError("profile is not valid UTF-16/UTF-8 JSON")
@@ -34,20 +41,21 @@ def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
         if not any(part in EXCLUDED for part in path.relative_to(root).parts)
     ]
     seen = set()
-    for path in paths:
+    for path in sorted(paths, key=lambda item: str(item).casefold()):
         path = path.resolve()
         if path in seen:
             continue
         seen.add(path)
         try:
-            profiles.append((str(path.relative_to(root)) if path.is_relative_to(root) else str(path), _decode_profile(path)))
+            source = str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
+            profiles.append((source, _decode_profile(path)))
         except Exception as exc:
             errors.append({"source": str(path), "error": str(exc), "kind": "profile_json"})
 
     database, rows, database_errors = load_medicine_profiles(
         db_path, root / "data" / "dhanvantari.db"
     )
-    for row in rows:
+    for row in sorted(rows, key=lambda item: str(item.get("profile_id", "")).casefold()):
         profile_id = row.get("profile_id")
         try:
             decoded = decode_stored_profile(row.get("profile_json"))
@@ -62,6 +70,8 @@ def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
                 "kind": "database_profile",
             })
     errors.extend(database_errors)
+    profiles.sort(key=lambda item: item[0].casefold())
+    errors.sort(key=lambda item: (str(item.get("source", "")).casefold(), str(item.get("kind", ""))))
     return profiles, database, errors
 
 
@@ -102,7 +112,7 @@ def main():
     ]
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     print(f"Profiles audited: {report['profile_count']}")
     print(f"Structurally valid: {report['structurally_valid_count']}")
     print(f"Structurally invalid: {report['structurally_invalid_count']}")
