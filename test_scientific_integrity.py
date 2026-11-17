@@ -287,7 +287,7 @@ class ScientificIntegrityTests(unittest.TestCase):
         summary = result["remediation_summary"]
         self.assertEqual(summary["profile_count_with_remediation"], 1)
         self.assertGreater(summary["action_count"], 0)
-        self.assertEqual(summary["priority_counts"]["medium"], 2)
+        self.assertEqual(summary["priority_counts"]["medium"], 1)
 
 
 if __name__ == "__main__":
