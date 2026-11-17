@@ -74,6 +74,54 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(result["evidence_records"][0]["status"], "traceability_incomplete")
         self.assertEqual(result["evidence_records"][0]["missing_core_fields"], [])
 
+    def test_exact_duplicate_evidence_is_reported_without_deleting_claims(self):
+        profile = base_profile()
+        claim = {
+            "value": "2 hours",
+            "source": "DailyMed",
+            "evidence_type": "regulatory_label",
+            "evidence": {"set_id": "abc-123", "section": "Clinical Pharmacology"},
+        }
+        profile["pharmacology"] = {
+            "pharmacokinetics": {
+                "half_life": [dict(claim), dict(claim)],
+            }
+        }
+
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 2)
+        self.assertEqual(result["duplicate_evidence_group_count"], 1)
+        self.assertEqual(result["duplicate_evidence_record_count"], 2)
+        self.assertTrue(all(item["duplicate_occurrence"] for item in result["evidence_records"]))
+        self.assertIn("duplicate_evidence_records_detected", result["warnings"])
+
+    def test_same_value_from_independent_sources_is_not_a_duplicate(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacokinetics": {
+                "half_life": [
+                    {
+                        "value": "2 hours",
+                        "source": "DailyMed",
+                        "evidence_type": "regulatory_label",
+                        "evidence": {"set_id": "abc-123"},
+                    },
+                    {
+                        "value": "2 hours",
+                        "source": "PubChem",
+                        "evidence_type": "database_annotation",
+                        "evidence": {"record_id": "CID-123"},
+                    },
+                ]
+            }
+        }
+
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 2)
+        self.assertEqual(result["duplicate_evidence_group_count"], 0)
+        self.assertEqual(result["duplicate_evidence_record_count"], 0)
+        self.assertFalse(any(item["duplicate_occurrence"] for item in result["evidence_records"]))
+
     def test_invalid_profile_identity_is_structural_failure(self):
         profile = base_profile()
         profile["identity"] = {}
