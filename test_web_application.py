@@ -134,6 +134,17 @@ class DhanvantariWebApplicationTests(unittest.TestCase):
         self.assertIn("async function readApiJson(response)", javascript)
         self.assertGreaterEqual(javascript.count("await readApiJson(response)"), 3)
 
+    def test_medicine_search_has_bounded_timeout_and_progress_feedback(self):
+        from pathlib import Path
+        from webapp.server import STATIC_DIR
+        javascript = (Path(STATIC_DIR) / "app.js").read_text(encoding="utf-8")
+        self.assertIn("const searchTimeoutMs = 120000;", javascript)
+        self.assertIn("new AbortController()", javascript)
+        self.assertIn("window.setInterval", javascript)
+        self.assertIn("window.clearTimeout(timeoutId)", javascript)
+        self.assertIn("window.clearInterval(progressId)", javascript)
+        self.assertIn("This medicine lookup exceeded 2 minutes.", javascript)
+
     def test_scientific_experience_sections_are_present_and_wired(self):
         from pathlib import Path
         from webapp.server import STATIC_DIR
