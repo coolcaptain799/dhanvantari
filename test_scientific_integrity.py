@@ -149,6 +149,25 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertIn("evidence_records_have_invalid_field_types", result["warnings"])
         self.assertEqual(evidence["missing_core_fields"], [])
 
+    def test_invalid_field_types_are_not_counted_as_traceable_evidence(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "mechanism": [{
+                    "value": "example mechanism",
+                    "source": 123,
+                    "evidence_type": "regulatory_label",
+                    "evidence": {"source_url": "https://example.org/source"},
+                }]
+            }
+        }
+
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 1)
+        self.assertEqual(result["traceable_evidence_count"], 0)
+        self.assertEqual(result["evidence_records"][0]["status"], "invalid_field_types")
+        self.assertTrue(result["evidence_records"][0]["provenance_present"])
+
     def test_non_finite_numeric_evidence_is_invalid_not_silently_missing(self):
         profile = base_profile()
         profile["chemistry"] = {

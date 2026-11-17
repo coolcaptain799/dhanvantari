@@ -287,7 +287,12 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
         "evidence_record_count": len(evidence_results),
         "duplicate_evidence_group_count": duplicate_group_count,
         "duplicate_evidence_record_count": duplicate_record_count,
-        "traceable_evidence_count": sum(item["provenance_present"] and not item["missing_core_fields"] for item in evidence_results),
+        "traceable_evidence_count": sum(
+            item["provenance_present"]
+            and not item["missing_core_fields"]
+            and not item["invalid_field_types"]
+            for item in evidence_results
+        ),
         "evidence_status_counts": dict(sorted(counts.items())),
         "evidence_records": evidence_results,
         "scientific_validity_assessed": False,
