@@ -1,4 +1,5 @@
 import re
+from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 from APIs.provider_errors import classify_provider_exception
 from database.drug_record import DrugRecord
@@ -123,6 +124,50 @@ def _timed_safe_call(record, source_name, function, *args, **kwargs):
         ),
     }
     return result
+
+
+def _parallel_safe_calls(record, operations):
+    """Run independent provider retrievals concurrently and record timings.
+
+    Worker threads only retrieve source payloads. All DrugRecord mutation and
+    evidence merging remains on the calling thread, preserving deterministic
+    merge order and avoiding shared-record races.
+    """
+    if not isinstance(operations, dict) or not operations:
+        return {}
+
+    def execute(function, args, kwargs):
+        started = perf_counter()
+        result = _safe_call(function, *args, **kwargs)
+        return result, perf_counter() - started
+
+    results = {}
+    timings = {}
+    with ThreadPoolExecutor(
+        max_workers=min(4, len(operations)),
+        thread_name_prefix="dhanvantari-source",
+    ) as executor:
+        futures = {
+            name: executor.submit(function_wrapper, function, args, kwargs)
+            for name, (function_wrapper, function, args, kwargs) in (
+                (name, (execute, *operation))
+                for name, operation in operations.items()
+            )
+        }
+        # Resolve in declared operation order so output and timing metadata
+        # remain stable regardless of provider completion order.
+        for name, future in futures.items():
+            result, elapsed = future.result()
+            results[name] = result
+            timings[name] = {
+                "duration_seconds": round(elapsed, 4),
+                "status": result.get("status") if isinstance(result, dict) else "unknown",
+            }
+
+    performance = record.evidence.setdefault("performance", {})
+    source_timings = performance.setdefault("source_timings", {})
+    source_timings.update(timings)
+    return results
 
 
 def _merge_pharmacodynamics_source(record, source_name, source_result):
@@ -2825,14 +2870,42 @@ def aggregate_medicine(
     )
 
     # ---------------------------------------------
-    # 2. PubChem
+    # 2. Independent provider retrieval
+    #
+    # These four source requests require the resolved ingredient name but
+    # do not depend on one another. Retrieve them concurrently, then merge
+    # their payloads below on this thread. WHO remains downstream of RxNorm
+    # and the PubChem identity context; PUG-View remains gated by a validated
+    # PubChem CID.
     # ---------------------------------------------
 
-    pubchem = _timed_safe_call(
-        record, "PubChem",
-        get_pubchem_record, canonical_name,
-        expected_rxnorm_id=identity.get("rxnorm_id")
+    independent_results = _parallel_safe_calls(
+        record,
+        {
+            "PubChem": (
+                get_pubchem_record,
+                (canonical_name,),
+                {"expected_rxnorm_id": identity.get("rxnorm_id")},
+            ),
+            "ChEMBL": (
+                get_chembl_record,
+                (canonical_name,),
+                {},
+            ),
+            "openFDA": (
+                get_fda_label_by_generic_name,
+                (canonical_name,),
+                {},
+            ),
+            "DailyMed": (
+                get_retrievable_sections,
+                (canonical_name,),
+                {},
+            ),
+        },
     )
+
+    pubchem = independent_results["PubChem"]
 
     _add_source(
         record,
@@ -2854,10 +2927,7 @@ def aggregate_medicine(
     # 3. ChEMBL
     # ---------------------------------------------
 
-    chembl = _timed_safe_call(
-        record, "ChEMBL",
-        get_chembl_record, canonical_name
-    )
+    chembl = independent_results["ChEMBL"]
 
     _add_source(
         record,
@@ -2963,10 +3033,7 @@ def aggregate_medicine(
     # 5. openFDA
     # ---------------------------------------------
 
-    fda = _timed_safe_call(
-        record, "openFDA",
-        get_fda_label_by_generic_name, canonical_name
-    )
+    fda = independent_results["openFDA"]
 
     _add_source(
         record,
@@ -2983,10 +3050,7 @@ def aggregate_medicine(
     # 6. DailyMed
     # ---------------------------------------------
 
-    dailymed = _timed_safe_call(
-        record, "DailyMed",
-        get_retrievable_sections, canonical_name
-    )
+    dailymed = independent_results["DailyMed"]
 
     _add_source(
         record,
