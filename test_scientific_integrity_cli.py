@@ -24,6 +24,8 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             report = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(report["profile_count"], 0)
+            self.assertEqual(report["report_schema_version"], "1.0")
+            self.assertEqual(report["evidence_quality_summary"]["evidence_record_count"], 0)
             self.assertEqual(report["database_inventory"]["records_loaded"], 0)
             self.assertIn("no external retrieval", report["audit_scope"])
 
@@ -69,6 +71,8 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
             self.assertEqual(report["profile_count"], 1)
             self.assertEqual(report["invalid_evidence_record_count"], 1)
             self.assertEqual(report["evidence_integrity_failure_count"], 1)
+            self.assertEqual(report["evidence_quality_summary"]["invalid_field_type_count"], 1)
+            self.assertEqual(report["evidence_quality_summary"]["traceable_metadata_count"], 0)
             self.assertEqual(
                 report["profiles"][0]["evidence_records"][0]["status"],
                 "invalid_field_types",
