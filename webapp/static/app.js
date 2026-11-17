@@ -1037,14 +1037,36 @@
     button.textContent = 'Searching…';
     results.hidden = true;
     setNotice('Searching scientific sources and assembling the medicine profile. This may take a little longer when providers respond slowly.', false);
+    const controller = new AbortController();
+    const searchTimeoutMs = 120000;
+    const timeoutId = window.setTimeout(() => controller.abort(), searchTimeoutMs);
+    const progressMessages = [
+      'Resolving medicine identity and checking scientific sources…',
+      'Some providers are responding slowly. Dhanvantari is still waiting for the bounded lookup to finish…',
+      'The lookup is taking longer than usual. You can retry shortly if a source is temporarily unavailable.'
+    ];
+    let progressIndex = 0;
+    const progressId = window.setInterval(() => {
+      progressIndex = Math.min(progressIndex + 1, progressMessages.length - 1);
+      setNotice(progressMessages[progressIndex], false);
+    }, 15000);
     try {
-      const response = await fetch(`/api/medicine?q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`/api/medicine?q=${encodeURIComponent(query)}`, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal
+      });
       const payload = await readApiJson(response);
       if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Medicine lookup failed.');
       showRecord(payload.record, query);
     } catch (error) {
-      setNotice(error.message || 'Unable to complete the medicine lookup.');
+      if (error && error.name === 'AbortError') {
+        setNotice('This medicine lookup exceeded 2 minutes. No clinical conclusion was generated. Please retry; if the problem repeats, check provider status and server logs.');
+      } else {
+        setNotice(error.message || 'Unable to complete the medicine lookup.');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(progressId);
       button.disabled = false;
       button.innerHTML = 'Explore medicine <span aria-hidden="true">→</span>';
     }
