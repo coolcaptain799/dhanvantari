@@ -127,7 +127,7 @@ class ScientificIntegrityTests(unittest.TestCase):
         profile["pharmacology"] = {
             "pharmacodynamics": {
                 "mechanism": [{
-                    "value": float("nan"),
+                    "value": object(),
                     "source": 123,
                     "evidence_type": ["regulatory_label"],
                     "evidence": {"source_url": "https://example.org/source"},
