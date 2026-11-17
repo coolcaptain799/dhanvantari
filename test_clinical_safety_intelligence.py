@@ -370,7 +370,16 @@ class TestClinicalSafetyIntelligence(unittest.TestCase):
             }
             return fixtures[source_name]
 
+        def parallel_results(record, operations):
+            return {
+                "PubChem": {"status": "no_evidence"},
+                "ChEMBL": {"status": "no_evidence"},
+                "openFDA": fda_result,
+                "DailyMed": dailymed_result,
+            }
+
         with patch.object(aggregator, "_timed_safe_call", side_effect=timed_result), \
+             patch.object(aggregator, "_parallel_safe_calls", side_effect=parallel_results), \
              patch.object(aggregator, "_populate_identity"), \
              patch.object(aggregator, "_populate_pubchem"), \
              patch.object(aggregator, "_populate_pubchem_physicochemical"), \
