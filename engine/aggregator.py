@@ -769,7 +769,13 @@ def _pubchem_identity_is_eligible(pubchem):
 
 
 def _eligible_pubchem_cid(pubchem):
-    """Return a PubChem CID only when its identity decision is eligible."""
+    """Return a CID only from a successful, identity-eligible PubChem response."""
+    if not isinstance(pubchem, dict):
+        return None
+
+    if pubchem.get("status") not in {"success", "partial_success"}:
+        return None
+
     if not _pubchem_identity_is_eligible(pubchem):
         return None
 
