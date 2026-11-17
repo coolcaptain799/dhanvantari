@@ -76,6 +76,7 @@ def main():
     db_path = args.db
     profiles, database, errors = _load_profiles(root, db_path, args.profile)
     report = audit_profile_collection(profiles)
+    report["report_schema_version"] = "1.0"
     report["database_inventory"] = database
     report["source_errors"] = errors
     report["source_error_count"] = len(errors)
@@ -105,6 +106,14 @@ def main():
     print(f"Structurally invalid: {report['structurally_invalid_count']}")
     print(f"Database records loaded: {database['records_loaded']}")
     print(f"Source errors: {len(errors)}")
+    quality = report["evidence_quality_summary"]
+    print(f"Evidence records: {quality['evidence_record_count']}")
+    print(f"Traceable metadata: {quality['traceable_metadata_count']}")
+    print(f"Missing core metadata: {quality['missing_core_metadata_count']}")
+    print(f"Invalid field types: {quality['invalid_field_type_count']}")
+    print(f"Incomplete provenance: {quality['incomplete_provenance_count']}")
+    print(f"Incomplete scientific context: {quality['incomplete_scientific_context_count']}")
+    print(f"Duplicate evidence groups: {quality['duplicate_evidence_group_count']}")
     print(f"Report: {args.output}")
     print("NOTE: structural and metadata integrity is not scientific or clinical validation.")
     return 1 if (
