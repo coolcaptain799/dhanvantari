@@ -262,6 +262,33 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertFalse(result["scientific_validity_assessed"])
         self.assertEqual(result["release_boundary"], "medicine_information_and_evidence_traceability_demonstration_only")
 
+    def test_profile_remediation_is_actionable_and_derived_from_findings(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacokinetics": {
+                "half_life": [{
+                    "value": 2,
+                    "source": "DailyMed",
+                    "evidence_type": "regulatory_label",
+                    "evidence": {"set_id": "abc-123"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile, "fixture")
+        codes = {item["code"] for item in result["remediation"]}
+        self.assertIn("complete_scientific_context", codes)
+        self.assertIn("review_unassessed_domains", codes)
+        self.assertTrue(all(item["priority"] in {"high", "medium", "low"} for item in result["remediation"]))
+        self.assertTrue(all(item["action"] for item in result["remediation"]))
+
+    def test_collection_remediation_summary_counts_actions_not_clinical_risk(self):
+        profile = base_profile()
+        result = audit_profile_collection([("fixture", profile)])
+        summary = result["remediation_summary"]
+        self.assertEqual(summary["profile_count_with_remediation"], 1)
+        self.assertGreater(summary["action_count"], 0)
+        self.assertEqual(summary["priority_counts"]["medium"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
