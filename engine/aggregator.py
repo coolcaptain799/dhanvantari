@@ -769,13 +769,7 @@ def _pubchem_identity_is_eligible(pubchem):
 
 
 def _eligible_pubchem_cid(pubchem):
-    """Return a CID only from a successful, identity-eligible PubChem response."""
-    if not isinstance(pubchem, dict):
-        return None
-
-    if pubchem.get("status") not in {"success", "partial_success"}:
-        return None
-
+    """Return a PubChem CID only when its identity decision is eligible."""
     if not _pubchem_identity_is_eligible(pubchem):
         return None
 
@@ -2826,7 +2820,12 @@ def _build_downstream_retrieval_operations(identity, pubchem):
             {},
         )
 
-    pubchem_cid = _eligible_pubchem_cid(pubchem)
+    pubchem_cid = (
+        _eligible_pubchem_cid(pubchem)
+        if isinstance(pubchem, dict)
+        and pubchem.get("status") in {"success", "partial_success"}
+        else None
+    )
     if pubchem_cid:
         operations["PubChem PUG-View"] = (
             get_pug_view_record_by_cid,
