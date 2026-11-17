@@ -2999,6 +2999,38 @@ def aggregate_medicine(
             pharmacodynamics
         )
 
+    # Retrieve RxClass and gated PubChem PUG-View before downstream
+    # interpretation. Both operations return payloads only; no worker mutates
+    # the shared DrugRecord.
+    pubchem_cid = _eligible_pubchem_cid(pubchem)
+
+    # RxClass and PubChem PUG-View are retrieval-only operations. Run them
+    # concurrently, then merge their results on the main aggregation thread.
+    retrieval_operations = {
+        "RxClass": (
+            get_atc_classes_by_rxcui,
+            (identity.get("rxnorm_id"),),
+            {},
+        ),
+    }
+    if pubchem_cid:
+        retrieval_operations["PubChem PUG-View"] = (
+            get_pug_view_record_by_cid,
+            (pubchem_cid,),
+            {},
+        )
+
+    downstream_results = _parallel_safe_calls(record, retrieval_operations)
+    rxclass_result = downstream_results["RxClass"]
+    pubchem_pugview = downstream_results.get(
+        "PubChem PUG-View",
+        {
+            "status": "no_evidence",
+            "source": "PubChem PUG-View",
+            "record": {},
+        },
+    )
+
     # ---------------------------------------------
     # 4. WHO
     #
@@ -3084,33 +3116,6 @@ def aggregate_medicine(
     # ---------------------------------------------
 
     pubchem_cid = _eligible_pubchem_cid(pubchem)
-
-    # RxClass and PubChem PUG-View are retrieval-only operations. Run them
-    # concurrently, then merge their results on the main aggregation thread.
-    retrieval_operations = {
-        "RxClass": (
-            get_atc_classes_by_rxcui,
-            (identity.get("rxnorm_id"),),
-            {},
-        ),
-    }
-    if pubchem_cid:
-        retrieval_operations["PubChem PUG-View"] = (
-            get_pug_view_record_by_cid,
-            (pubchem_cid,),
-            {},
-        )
-
-    downstream_results = _parallel_safe_calls(record, retrieval_operations)
-    rxclass_result = downstream_results["RxClass"]
-    pubchem_pugview = downstream_results.get(
-        "PubChem PUG-View",
-        {
-            "status": "no_evidence",
-            "source": "PubChem PUG-View",
-            "record": {},
-        },
-    )
 
     # PUG-View is a distinct upstream retrieval operation. Include its
     # outcome in the source inventory as well as the performance timings so
