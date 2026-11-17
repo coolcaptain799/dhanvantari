@@ -20,8 +20,8 @@ def _decode_profile(path: Path):
     raw = path.read_bytes()
     for encoding in ("utf-16", "utf-8-sig", "utf-8"):
         try:
-            return json.loads(raw.decode(encoding))
-        except (UnicodeError, json.JSONDecodeError):
+            return json.loads(raw.decode(encoding), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"non-standard JSON numeric constant: {value}")) )
+        except (UnicodeError, json.JSONDecodeError, ValueError):
             continue
     raise ValueError("profile is not valid UTF-16/UTF-8 JSON")
 
@@ -50,7 +50,9 @@ def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
     for row in rows:
         profile_id = row.get("profile_id")
         try:
-            profiles.append((f"database:{profile_id}", decode_stored_profile(row.get("profile_json"))))
+            decoded = decode_stored_profile(row.get("profile_json"))
+            json.dumps(decoded, allow_nan=False)
+            profiles.append((f"database:{profile_id}", decoded))
             database["records_loaded"] += 1
         except Exception as exc:
             errors.append({
@@ -100,7 +102,7 @@ def main():
     ]
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     print(f"Profiles audited: {report['profile_count']}")
     print(f"Structurally valid: {report['structurally_valid_count']}")
     print(f"Structurally invalid: {report['structurally_invalid_count']}")
