@@ -96,6 +96,27 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
             self.assertEqual(loader.call_args.args[0], "postgresql://user:pass@example.invalid/db")
             self.assertEqual(loader.call_args.args[1], root / "data" / "dhanvantari.db")
 
+    def test_non_standard_nan_in_profile_is_rejected_as_source_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile_path = root / "example_profile.json"
+            output = root / "reports" / "audit.json"
+            profile_path.write_text('{"schema_version":"2.0","unexpected":NaN}', encoding="utf-8")
+            with patch.object(sys, "argv", [
+                "validate_scientific_integrity.py", "--root", str(root),
+                "--profile", str(profile_path), "--output", str(output),
+            ]), patch(
+                "tools.validate_scientific_integrity.load_medicine_profiles",
+                return_value=({"records_loaded": 0}, [], []),
+            ):
+                exit_code = main()
+            self.assertEqual(exit_code, 1)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["profile_count"], 0)
+            self.assertEqual(report["source_error_count"], 1)
+            self.assertEqual(report["source_errors"][0]["kind"], "profile_json")
+            self.assertNotIn("NaN", output.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
