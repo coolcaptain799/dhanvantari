@@ -7,6 +7,7 @@ Missing evidence is reported as a gap, never as a negative finding.
 from __future__ import annotations
 
 import math
+import json
 import re
 from collections import Counter
 from typing import Any, Iterator
@@ -167,6 +168,7 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             warnings.append(f"special_population_{domain}_uses_unqualified_negative_assertion")
 
     evidence_results = []
+    duplicate_signatures = []
     for record, path in _iter_evidence_records(profile):
         missing = []
         for key in ("source", "evidence_type", "value"):
@@ -180,14 +182,52 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             else "context_incomplete" if context_gaps
             else "traceable_metadata_present"
         )
+
+        # Detect exact repeated source claims without collapsing independent
+        # observations from different sources or changing the profile itself.
+        metadata = _metadata(record)
+        provenance = {
+            key: metadata.get(key, record.get(key))
+            for key in PROVENANCE_KEYS
+            if _has_content(metadata.get(key, record.get(key)))
+        }
+        signature = None
+        if not missing:
+            signature = json.dumps(
+                {
+                    "source": record.get("source"),
+                    "evidence_type": record.get("evidence_type"),
+                    "value": record.get("value"),
+                    "provenance": provenance,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                default=str,
+            )
+        duplicate_signatures.append(signature)
         evidence_results.append({
             "path": path,
             "status": status,
             "missing_core_fields": missing,
             "provenance_present": provenance_present,
             "numeric_context_gaps": context_gaps,
+            "duplicate_count": 1,
+            "duplicate_occurrence": False,
             "scientific_validity_assessed": False,
         })
+
+    signature_counts = Counter(
+        signature for signature in duplicate_signatures if signature is not None
+    )
+    duplicate_group_count = sum(count > 1 for count in signature_counts.values())
+    duplicate_record_count = sum(
+        count for count in signature_counts.values() if count > 1
+    )
+    for item, signature in zip(evidence_results, duplicate_signatures):
+        if signature is not None and signature_counts[signature] > 1:
+            item["duplicate_count"] = signature_counts[signature]
+            item["duplicate_occurrence"] = True
 
     counts = Counter(item["status"] for item in evidence_results)
     if counts.get("insufficient_core_metadata"):
@@ -196,6 +236,8 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
         warnings.append("evidence_records_have_incomplete_provenance")
     if counts.get("context_incomplete"):
         warnings.append("numeric_scientific_claims_have_incomplete_context")
+    if duplicate_group_count:
+        warnings.append("duplicate_evidence_records_detected")
 
     return {
         "source": source,
@@ -212,6 +254,8 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             for domain in SPECIAL_POPULATION_DOMAINS
         },
         "evidence_record_count": len(evidence_results),
+        "duplicate_evidence_group_count": duplicate_group_count,
+        "duplicate_evidence_record_count": duplicate_record_count,
         "traceable_evidence_count": sum(item["provenance_present"] and not item["missing_core_fields"] for item in evidence_results),
         "evidence_status_counts": dict(sorted(counts.items())),
         "evidence_records": evidence_results,
