@@ -73,6 +73,26 @@ def _iter_evidence_records(value: Any, path: str = "$") -> Iterator[tuple[dict, 
             yield from _iter_evidence_records(child, f"{path}[{index}]")
 
 
+def _evidence_field_type_issues(record: dict) -> list[str]:
+    """Identify malformed core evidence field types without coercing source data."""
+    issues = []
+    for key in ("source", "evidence_type"):
+        value = record.get(key)
+        if _has_content(value) and not isinstance(value, str):
+            issues.append(f"{key}_must_be_string")
+    value = record.get("value")
+    if isinstance(value, float) and not math.isfinite(value):
+        issues.append("value_must_be_finite_json_value")
+    elif _has_content(value):
+        try:
+            # Reject non-JSON objects rather than silently converting them
+            # into strings in audit fingerprints.
+            json.dumps(value, allow_nan=False)
+        except (TypeError, ValueError, OverflowError):
+            issues.append("value_must_be_finite_json_value")
+    return issues
+
+
 def _is_numeric_claim(value: Any) -> bool:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return True
@@ -172,12 +192,20 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
     for record, path in _iter_evidence_records(profile):
         missing = []
         for key in ("source", "evidence_type", "value"):
-            if key not in record or not _has_content(record.get(key)):
+            value = record.get(key)
+            is_empty = (
+                value is None
+                or (isinstance(value, str) and not value.strip())
+                or (isinstance(value, (dict, list, tuple, set)) and not value)
+            )
+            if key not in record or is_empty:
                 missing.append(key)
+        field_type_issues = _evidence_field_type_issues(record)
         provenance_present = _has_provenance(record)
         context_gaps = _claim_context_gaps(record, path)
         status = (
             "insufficient_core_metadata" if missing
+            else "invalid_field_types" if field_type_issues
             else "traceability_incomplete" if not provenance_present
             else "context_incomplete" if context_gaps
             else "traceable_metadata_present"
@@ -210,6 +238,7 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             "path": path,
             "status": status,
             "missing_core_fields": missing,
+            "invalid_field_types": field_type_issues,
             "provenance_present": provenance_present,
             "numeric_context_gaps": context_gaps,
             "duplicate_count": 1,
@@ -232,6 +261,8 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
     counts = Counter(item["status"] for item in evidence_results)
     if counts.get("insufficient_core_metadata"):
         warnings.append("evidence_records_have_missing_core_metadata")
+    if counts.get("invalid_field_types"):
+        warnings.append("evidence_records_have_invalid_field_types")
     if counts.get("traceability_incomplete"):
         warnings.append("evidence_records_have_incomplete_provenance")
     if counts.get("context_incomplete"):

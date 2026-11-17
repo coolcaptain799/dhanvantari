@@ -122,6 +122,64 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(result["duplicate_evidence_record_count"], 0)
         self.assertFalse(any(item["duplicate_occurrence"] for item in result["evidence_records"]))
 
+    def test_malformed_evidence_field_types_are_reported_without_coercion(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "mechanism": [{
+                    "value": object(),
+                    "source": 123,
+                    "evidence_type": ["regulatory_label"],
+                    "evidence": {"source_url": "https://example.org/source"},
+                }]
+            }
+        }
+
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertEqual(evidence["status"], "invalid_field_types")
+        self.assertEqual(
+            evidence["invalid_field_types"],
+            [
+                "source_must_be_string",
+                "evidence_type_must_be_string",
+                "value_must_be_finite_json_value",
+            ],
+        )
+        self.assertIn("evidence_records_have_invalid_field_types", result["warnings"])
+        self.assertEqual(evidence["missing_core_fields"], [])
+
+    def test_non_finite_numeric_evidence_is_invalid_not_silently_missing(self):
+        profile = base_profile()
+        profile["chemistry"] = {
+            "molecular_weight": [{
+                "value": float("nan"),
+                "source": "PubChem",
+                "evidence_type": "computed_descriptor",
+                "evidence": {"record_id": "CID-1983"},
+            }]
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertEqual(evidence["status"], "invalid_field_types")
+        self.assertIn("value_must_be_finite_json_value", evidence["invalid_field_types"])
+        self.assertNotIn("value", evidence["missing_core_fields"])
+
+    def test_valid_numeric_and_text_evidence_types_remain_accepted(self):
+        profile = base_profile()
+        profile["chemistry"] = {
+            "molecular_weight": [{
+                "value": 151.16,
+                "source": "PubChem",
+                "evidence_type": "computed_descriptor",
+                "evidence": {"record_id": "CID-1983"},
+            }]
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertEqual(evidence["invalid_field_types"], [])
+        self.assertEqual(evidence["status"], "traceable_metadata_present")
+
     def test_invalid_profile_identity_is_structural_failure(self):
         profile = base_profile()
         profile["identity"] = {}
