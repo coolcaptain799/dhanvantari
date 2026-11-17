@@ -1881,7 +1881,8 @@ def _populate_who_from_rxclass(
     record,
     medicine_name,
     identity,
-    pubchem
+    pubchem,
+    rxclass_result=None,
 ):
 
     if not isinstance(
@@ -1903,10 +1904,12 @@ def _populate_who_from_rxclass(
             "message": "No RxNorm identifier is available for WHO ATC lookup."
         }, None
 
-    rxclass = _safe_call(
-        get_atc_classes_by_rxcui,
-        rxnorm_id
-    )
+    rxclass = rxclass_result
+    if rxclass is None:
+        rxclass = _safe_call(
+            get_atc_classes_by_rxcui,
+            rxnorm_id
+        )
 
     if not isinstance(rxclass, dict) or rxclass.get("status") != "success":
         return {
@@ -2999,18 +3002,22 @@ def aggregate_medicine(
     # ---------------------------------------------
     # 4. WHO
     #
-    # Primary architecture:
-    #
-    # RxNorm → RxClass → WHO
-    #
-    # ChEMBL is NOT required for WHO.
+    # RxClass payload retrieval is overlapped with PubChem PUG-View
+    # retrieval after their respective identity gates. WHO branch selection
+    # and all DrugRecord mutation remain sequential on this thread.
     # ---------------------------------------------
 
-    who, rxclass = _timed_safe_call(
-        record, "RxClass + WHO",
-        _populate_who_from_rxclass,
-        record, canonical_name, identity, pubchem
+    who_started = perf_counter()
+    who, rxclass = _populate_who_from_rxclass(
+        record, canonical_name, identity, pubchem,
+        rxclass_result=rxclass_result,
     )
+    performance = record.evidence.setdefault("performance", {})
+    source_timings = performance.setdefault("source_timings", {})
+    source_timings["WHO ATC/DDD Index"] = {
+        "duration_seconds": round(perf_counter() - who_started, 4),
+        "status": who.get("status") if isinstance(who, dict) else "unknown",
+    }
 
     if isinstance(
         rxclass,
@@ -3078,17 +3085,32 @@ def aggregate_medicine(
 
     pubchem_cid = _eligible_pubchem_cid(pubchem)
 
+    # RxClass and PubChem PUG-View are retrieval-only operations. Run them
+    # concurrently, then merge their results on the main aggregation thread.
+    retrieval_operations = {
+        "RxClass": (
+            get_atc_classes_by_rxcui,
+            (identity.get("rxnorm_id"),),
+            {},
+        ),
+    }
     if pubchem_cid:
-        pubchem_pugview = _timed_safe_call(
-            record, "PubChem PUG-View",
-            get_pug_view_record_by_cid, pubchem_cid
+        retrieval_operations["PubChem PUG-View"] = (
+            get_pug_view_record_by_cid,
+            (pubchem_cid,),
+            {},
         )
-    else:
-        pubchem_pugview = {
+
+    downstream_results = _parallel_safe_calls(record, retrieval_operations)
+    rxclass_result = downstream_results["RxClass"]
+    pubchem_pugview = downstream_results.get(
+        "PubChem PUG-View",
+        {
             "status": "no_evidence",
             "source": "PubChem PUG-View",
-            "record": {}
-        }
+            "record": {},
+        },
+    )
 
     # PUG-View is a distinct upstream retrieval operation. Include its
     # outcome in the source inventory as well as the performance timings so
