@@ -441,5 +441,8 @@
       "organ_effects": null,
       "animation_status": "not_implemented"
     }
-  }
+  },
+  "profile_origin": "repository_curated",
+  "profile_status": "partial_source_review",
+  "source_review_date": "2026-11-15"
 }
