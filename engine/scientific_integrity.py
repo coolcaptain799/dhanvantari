@@ -236,6 +236,9 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
         duplicate_signatures.append(signature)
         evidence_results.append({
             "path": path,
+            "source": record.get("source") if isinstance(record.get("source"), str) else None,
+            "evidence_type": record.get("evidence_type") if isinstance(record.get("evidence_type"), str) else None,
+            "value_preview": str(record.get("value"))[:180] if _has_content(record.get("value")) else None,
             "status": status,
             "missing_core_fields": missing,
             "invalid_field_types": field_type_issues,
