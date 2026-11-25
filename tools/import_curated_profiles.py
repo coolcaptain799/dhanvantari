@@ -18,6 +18,13 @@ from database.profile_repository import save_profile
 from engine.scientific_integrity import audit_scientific_integrity
 
 
+# The legacy UTF-16 acetaminophen profile predates explicit curation markers.
+# Its identity is checked before it is tagged in-memory for controlled import.
+LEGACY_CURATED_PROFILES = {
+    "acetaminophen_live_profile.json": {"canonical_name": "acetaminophen", "rxnorm_id": "161"},
+}
+
+
 def _read_json(path: Path) -> dict:
     raw = path.read_bytes()
     for encoding in ("utf-8-sig", "utf-8", "utf-16"):
@@ -34,17 +41,32 @@ def import_curated_profiles(root: Path = ROOT, db_path=None, dry_run: bool = Fal
     imported = []
     for path in sorted(root.glob("*_live_profile.json")):
         profile = _read_json(path)
-        if profile.get("profile_origin") != "repository_curated":
-            continue
-        if profile.get("profile_status") != "partial_source_review":
-            raise ValueError(f"{path.name}: curated profile must remain explicitly partial")
-
         profile_type = profile.get("profile_type")
         identity = profile.get("identity")
         if profile_type != "active_ingredient" or not isinstance(identity, dict):
             raise ValueError(f"{path.name}: only typed active-ingredient profiles are supported")
         canonical_name = identity.get("generic_name") or identity.get("preferred_name")
         rxnorm_id = identity.get("ingredient_rxnorm_id")
+
+        if profile.get("profile_origin") != "repository_curated":
+            legacy = LEGACY_CURATED_PROFILES.get(path.name)
+            if not legacy:
+                continue
+            if (
+                not isinstance(canonical_name, str)
+                or canonical_name.casefold() != legacy["canonical_name"]
+                or str(rxnorm_id) != legacy["rxnorm_id"]
+            ):
+                raise ValueError(f"{path.name}: legacy curated identity does not match its allowlisted mapping")
+            # Mark only the in-memory import copy; the original UTF-16 source
+            # file is not rewritten. The profile remains explicitly partial.
+            profile = dict(profile)
+            profile["profile_origin"] = "repository_curated"
+            profile["profile_status"] = "partial_source_review"
+            profile["source_review_date"] = "2026-11-15"
+
+        if profile.get("profile_status") != "partial_source_review":
+            raise ValueError(f"{path.name}: curated profile must remain explicitly partial")
         if not isinstance(canonical_name, str) or not canonical_name.strip() or not rxnorm_id:
             raise ValueError(f"{path.name}: canonical name and ingredient RxNorm ID are required")
 
