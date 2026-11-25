@@ -127,6 +127,31 @@ def main():
     print(f"Incomplete provenance: {quality['incomplete_provenance_count']}")
     print(f"Incomplete scientific context: {quality['incomplete_scientific_context_count']}")
     print(f"Duplicate evidence groups: {quality['duplicate_evidence_group_count']}")
+    for profile in report["profiles"]:
+        source = profile.get("source", "unknown")
+        print(f"PROFILE_EVIDENCE_STATUS: {source} | {json.dumps(profile.get('evidence_status_counts', {}), sort_keys=True)}")
+        for item in profile.get("evidence_records", []):
+            if item.get("status") == "insufficient_core_metadata":
+                print(
+                    f"CORE_METADATA_GAP: {source} {item.get('path')} "
+                    f"missing={','.join(item.get('missing_core_fields', []))}"
+                )
+            elif item.get("status") == "context_incomplete":
+                print(
+                    f"SCIENTIFIC_CONTEXT_GAP: {source} {item.get('path')} "
+                    f"missing={','.join(item.get('numeric_context_gaps', []))}"
+                )
+        provenance_by_domain = {}
+        for item in profile.get("evidence_records", []):
+            if item.get("status") == "traceability_incomplete":
+                parts = str(item.get("path", "$")).split(".")
+                domain = parts[1].split("[", 1)[0] if len(parts) > 1 else "$"
+                provenance_by_domain[domain] = provenance_by_domain.get(domain, 0) + 1
+        if provenance_by_domain:
+            print(
+                f"PROVENANCE_GAPS_BY_DOMAIN: {source} "
+                f"{json.dumps(provenance_by_domain, sort_keys=True)}"
+            )
     print(f"Report: {args.output}")
     print("NOTE: structural and metadata integrity is not scientific or clinical validation.")
     findings_present = bool(
