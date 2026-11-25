@@ -104,6 +104,35 @@ class ScientificIntegrityAuditCliTests(unittest.TestCase):
             self.assertEqual(report["evidence_quality_summary"]["traceable_metadata_count"], 0)
             self.assertEqual(report["profiles"][0]["evidence_records"][0]["status"], "invalid_field_types")
 
+    def test_report_only_mode_writes_findings_without_failing_ci(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile_path = root / "example_profile.json"
+            output = root / "reports" / "audit.json"
+            profile_path.write_text(json.dumps({
+                "schema_version": "2.0", "profile_type": "active_ingredient",
+                "identity": {"generic_name": "example", "ingredient_rxnorm_id": "123"},
+                "admet": {"prediction_status": "not_assessed"},
+                "special_populations": {
+                    "pregnancy": None, "lactation": None, "pediatric": None,
+                    "geriatric": None, "renal": None, "hepatic": None,
+                },
+                "pharmacology": {"pharmacodynamics": {"mechanism": [{
+                    "value": "example", "evidence_type": "study",
+                }]}},
+            }), encoding="utf-8")
+            with patch.object(sys, "argv", [
+                "validate_scientific_integrity.py", "--root", str(root),
+                "--profile", str(profile_path), "--output", str(output), "--report-only",
+            ]), patch(
+                "tools.validate_scientific_integrity.load_medicine_profiles",
+                return_value=({"records_loaded": 0}, [], []),
+            ):
+                exit_code = main()
+            self.assertEqual(exit_code, 0)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["invalid_evidence_record_count"], 1)
+
     def test_explicit_database_url_is_passed_through_without_path_coercion(self):
         from tools.validate_scientific_integrity import _load_profiles
         with tempfile.TemporaryDirectory() as tmp:
