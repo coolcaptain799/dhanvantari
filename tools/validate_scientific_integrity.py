@@ -134,12 +134,14 @@ def main():
             if item.get("status") == "insufficient_core_metadata":
                 print(
                     f"CORE_METADATA_GAP: {source} {item.get('path')} "
-                    f"missing={','.join(item.get('missing_core_fields', []))}"
+                    f"missing={','.join(item.get('missing_core_fields', []))} "
+                    f"source={item.get('source')} type={item.get('evidence_type')} value={item.get('value_preview')}"
                 )
             elif item.get("status") == "context_incomplete":
                 print(
                     f"SCIENTIFIC_CONTEXT_GAP: {source} {item.get('path')} "
-                    f"missing={','.join(item.get('numeric_context_gaps', []))}"
+                    f"missing={','.join(item.get('numeric_context_gaps', []))} "
+                    f"source={item.get('source')} type={item.get('evidence_type')} value={item.get('value_preview')}"
                 )
         provenance_by_domain = {}
         for item in profile.get("evidence_records", []):
