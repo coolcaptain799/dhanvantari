@@ -225,9 +225,21 @@ def _try_get_cached_profile_by_name(medicine_name):
 
 
 def _cached_profile_is_fresh(profile):
-    """Only reuse profiles with an explicit, recent verification timestamp."""
+    """Reuse recent live profiles or explicitly curated partial repository profiles.
+
+    Curated records are served with their partial/source-review status intact;
+    they are not assigned a live verification timestamp and must not be
+    interpreted as scientifically or clinically validated.
+    """
     if not isinstance(profile, dict):
         return False
+    record = profile.get("profile")
+    if (
+        isinstance(record, dict)
+        and record.get("profile_origin") == "repository_curated"
+        and record.get("profile_status") == "partial_source_review"
+    ):
+        return True
     verified_at = _parse_timestamp(profile.get("last_verified_at"))
     if verified_at is None:
         return False
