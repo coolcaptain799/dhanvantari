@@ -84,3 +84,14 @@ jobs:
 
       - name: Verify PostgreSQL migration and repository round trip
         run: python -m pytest -q database/test_postgres_integration.py
+
+      - name: Generate medicine catalogue audit
+        run: python tools/audit_medicine_catalog.py --output reports/medicine_catalog_audit_latest.json
+
+      - name: Upload medicine catalogue audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medicine-catalogue-audit-${{ github.sha }}
+          path: reports/medicine_catalog_audit_latest.json
+          if-no-files-found: error
+          retention-days: 14
