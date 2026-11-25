@@ -66,11 +66,18 @@ jobs:
           DHANVANTARI_DATABASE_PATH: ${{ runner.temp }}/dhanvantari-ci.sqlite3
         run: |
           python -m database.migrate
+          python -m tools.import_curated_profiles --db "$DHANVANTARI_DATABASE_PATH"
           python - <<'PY'
           import os
-          from database.profile_repository import save_profile, get_profile
+          from database.profile_repository import save_profile, get_profile, get_profile_by_identity
           from database.connection import connect_database
           path = os.environ["DHANVANTARI_DATABASE_PATH"]
+          curated = get_profile_by_identity(
+              profile_type="active_ingredient", ingredient_rxnorm_id="5640", db_path=path
+          )
+          assert curated is not None
+          assert curated["profile"]["profile_status"] == "partial_source_review"
+          assert curated["last_verified_at"] is None
           profile = {"schema_version": "2.0", "identity": {"generic_name": "CI fixture"}}
           profile_id = save_profile(profile, profile_type="active_ingredient",
               resolution_scope="ingredient", canonical_name="CI fixture",
