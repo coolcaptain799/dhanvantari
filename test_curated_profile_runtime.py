@@ -22,19 +22,24 @@ class CuratedProfileRuntimeTests(unittest.TestCase):
                 migrate()
             first = import_curated_profiles(ROOT, db_path=db_path)
             second = import_curated_profiles(ROOT, db_path=db_path)
-            self.assertEqual(len(first), 1)
-            self.assertEqual(len(second), 1)
-            self.assertEqual(first[0]["canonical_name"], "ibuprofen")
-            self.assertEqual(first[0]["profile_status"], "partial_source_review")
-
-            matches = get_profile_by_identity(
-                profile_type="active_ingredient",
-                ingredient_rxnorm_id="5640",
-                db_path=db_path,
+            self.assertEqual(len(first), 2)
+            self.assertEqual(len(second), 2)
+            self.assertEqual(
+                {item["canonical_name"] for item in first},
+                {"acetaminophen", "ibuprofen"},
             )
-            self.assertIsNotNone(matches)
-            self.assertEqual(matches["profile"]["profile_status"], "partial_source_review")
-            self.assertEqual(matches["last_verified_at"], None)
+            self.assertTrue(all(item["profile_status"] == "partial_source_review" for item in first))
+
+            for rxnorm_id in ("161", "5640"):
+                with self.subTest(rxnorm_id=rxnorm_id):
+                    matches = get_profile_by_identity(
+                        profile_type="active_ingredient",
+                        ingredient_rxnorm_id=rxnorm_id,
+                        db_path=db_path,
+                    )
+                    self.assertIsNotNone(matches)
+                    self.assertEqual(matches["profile"]["profile_status"], "partial_source_review")
+                    self.assertEqual(matches["last_verified_at"], None)
 
     def test_curated_partial_profile_is_cacheable_without_verified_timestamp(self):
         row = {
