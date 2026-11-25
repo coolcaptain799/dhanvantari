@@ -79,6 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--db", default=None, help="Optional SQLite path or PostgreSQL URL; otherwise use DATABASE_URL / DHANVANTARI_DATABASE_URL")
+    parser.add_argument("--report-only", action="store_true", help="Write and summarize findings without failing the process for scientific coverage gaps; malformed sources and unreadable records remain visible in the report.")
     parser.add_argument("--profile", action="append", type=Path, default=[],
                         help="Optional profile JSON path; repeat to audit multiple files. By default, scan profile-named JSON files.")
     parser.add_argument("--output", type=Path, default=ROOT / "reports" / "scientific_integrity_audit.json")
@@ -128,11 +129,16 @@ def main():
     print(f"Duplicate evidence groups: {quality['duplicate_evidence_group_count']}")
     print(f"Report: {args.output}")
     print("NOTE: structural and metadata integrity is not scientific or clinical validation.")
-    return 1 if (
+    findings_present = bool(
         report["structurally_invalid_count"]
         or report["invalid_evidence_record_count"]
         or errors
-    ) else 0
+    )
+    if args.report_only:
+        if findings_present:
+            print("AUDIT FINDINGS PRESENT: inspect the JSON report; report-only mode does not certify scientific completeness.")
+        return 0
+    return 1 if findings_present else 0
 
 
 if __name__ == "__main__":
