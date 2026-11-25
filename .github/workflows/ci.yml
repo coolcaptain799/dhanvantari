@@ -78,6 +78,12 @@ jobs:
           assert curated is not None
           assert curated["profile"]["profile_status"] == "partial_source_review"
           assert curated["last_verified_at"] is None
+          acetaminophen = get_profile_by_identity(
+              profile_type="active_ingredient", ingredient_rxnorm_id="161", db_path=path
+          )
+          assert acetaminophen is not None
+          assert acetaminophen["profile"]["profile_status"] == "partial_source_review"
+          assert acetaminophen["last_verified_at"] is None
           profile = {"schema_version": "2.0", "identity": {"generic_name": "CI fixture"}}
           profile_id = save_profile(profile, profile_type="active_ingredient",
               resolution_scope="ingredient", canonical_name="CI fixture",
