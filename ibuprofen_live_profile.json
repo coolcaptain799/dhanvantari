@@ -284,7 +284,7 @@
       "status": "evidence_limited",
       "records": [
         {
-          "value": "The reviewed consumer label warns of NSAID-associated fetal renal dysfunction and oligohydramnios from around 20 weeks, and advises avoidance from around 30 weeks because of premature ductus arteriosus closure risk. Product-label and gestational context must be retained.",
+          "value": "The reviewed consumer label warns of NSAID-associated fetal renal dysfunction and oligohydramnios from about 20 weeks, and advises avoidance from about 30 weeks because of premature ductus arteriosus closure risk. Product-label and gestational context must be retained.",
           "source": "DailyMed ibuprofen consumer label",
           "evidence_type": "regulatory_label",
           "population": "pregnancy; gestational timing specified in label",
