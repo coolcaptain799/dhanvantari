@@ -42,6 +42,22 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(result["evidence_records"][0]["status"], "context_incomplete")
         self.assertIn("numeric_scientific_claims_have_incomplete_context", result["warnings"])
 
+    def test_numbered_target_names_are_not_misclassified_as_numeric_pk_claims(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "mechanism": [{
+                    "value": "COX-1 and COX-2 inhibition",
+                    "source": "PubChem",
+                    "evidence_type": "database_annotation",
+                    "evidence": {"record_id": "CID-123"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_records"][0]["numeric_context_gaps"], [])
+        self.assertEqual(result["evidence_records"][0]["status"], "traceable_metadata_present")
+
     def test_numeric_pk_claim_with_context_is_traceable(self):
         profile = base_profile()
         profile["pharmacology"] = {
