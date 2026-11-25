@@ -60,3 +60,19 @@ It does **not** contain the full historical ibuprofen profile JSON or the local 
 4. Re-run the complete GitHub CI workflow and inspect the resulting artifact.
 
 No claims of complete scientific coverage, validated ADMET, independent clinical review, or production readiness are made by this reconciliation.
+
+## Follow-up implementation — 2026-11-25
+
+After the initial one-profile audit, a new version-controlled partial ibuprofen profile was added at `ibuprofen_live_profile.json`.
+
+- Canonical identity: ibuprofen, active ingredient, RxNorm 5640.
+- PubChem cross-reference: CID 3672.
+- Label evidence is separated by DailyMed set ID and product context.
+- Label-specific PK claims retain population, route, formulation, study context and section provenance.
+- Pregnancy, pediatric, geriatric and renal information is marked evidence-limited with source context; lactation and hepatic domains remain unassessed.
+- ADMET prediction status remains `not_assessed`; no missing values were imputed.
+- The profile is a partial evidence record, not a complete monograph or clinically validated profile.
+
+A regression test now checks identity mapping, traceability, context, and the explicit unknown/evidence-limited boundaries. The catalogue coverage test has been updated to expect two profile matches and eight dataset-only medicines. The full CI run for these latest changes is pending; do not treat the new profile as CI-verified until that run completes successfully.
+
+The earlier run at commit `603c3dd` remains the one-profile baseline. It must not be described as the current repository inventory after this follow-up.
