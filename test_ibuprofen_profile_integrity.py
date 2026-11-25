@@ -41,7 +41,7 @@ class IbuprofenProfileIntegrityTests(unittest.TestCase):
         pediatric = self.profile["special_populations"]["pediatric"]
         self.assertEqual(pregnancy["status"], "evidence_limited")
         self.assertEqual(pediatric["status"], "evidence_limited")
-        self.assertIn("product-specific", pediatric["records"][0]["value"])
+        self.assertIn("not be generalized", pediatric["records"][0]["value"])
         self.assertIn("around 30 weeks", pregnancy["records"][0]["value"])
 
     def test_unknown_domains_remain_unknown(self):
