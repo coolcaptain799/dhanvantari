@@ -1,0 +1,445 @@
+{
+  "schema_version": "2.0",
+  "profile_type": "active_ingredient",
+  "identity": {
+    "generic_name": "ibuprofen",
+    "preferred_name": "ibuprofen",
+    "brand_names": [],
+    "synonyms": [
+      "2-(4-isobutylphenyl)propionic acid"
+    ],
+    "product_name": null,
+    "strength": null,
+    "dosage_form": null,
+    "route": "oral",
+    "rxnorm_id": "5640",
+    "ingredient_rxnorm_id": "5640",
+    "product_rxnorm_id": null,
+    "identity_type": "active_ingredient",
+    "resolution_scope": "ingredient",
+    "ingredients": [],
+    "other_identifiers": {
+      "pubchem_cid": "3672"
+    }
+  },
+  "physical_properties": {
+    "appearance": null,
+    "physical_state": null,
+    "melting_point": null,
+    "boiling_point": null,
+    "density": null,
+    "solubility": [],
+    "polymorphism": [],
+    "stability": [],
+    "evidence": [],
+    "data_status": "not_assessed"
+  },
+  "physicochemical_properties": {
+    "pka": [],
+    "logp": null,
+    "xlogp": null,
+    "logd": [],
+    "logd_interpretation": null,
+    "hydrogen_bond_donors": null,
+    "hydrogen_bond_acceptors": null,
+    "hydrogen_bond_donor_count": null,
+    "hydrogen_bond_acceptor_count": null,
+    "topological_polar_surface_area": null,
+    "rotatable_bond_count": null,
+    "permeability": [],
+    "evidence": [],
+    "descriptor_metadata": {},
+    "data_status": "not_assessed"
+  },
+  "chemistry": {
+    "molecular_formula": null,
+    "molecular_weight": null,
+    "chemical_name": null,
+    "smiles": null,
+    "inchi": null,
+    "inchikey": null,
+    "chemical_structure": null,
+    "other_identifiers": {
+      "pubchem_cid": "3672"
+    }
+  },
+  "classification": {
+    "therapeutic_class": [
+      "nonsteroidal anti-inflammatory drug"
+    ],
+    "pharmacological_class": [
+      "NSAID"
+    ],
+    "chemical_class": [
+      "propionic acid derivative"
+    ],
+    "atc_code": null,
+    "atc_classification": null,
+    "who_ddd": null
+  },
+  "admet": {
+    "absorption": {
+      "permeability": [],
+      "transporters": [],
+      "evidence": []
+    },
+    "distribution": {
+      "blood_brain_barrier": null,
+      "tissue_accumulation": [],
+      "evidence": []
+    },
+    "metabolism": {
+      "metabolites": [],
+      "enzymes": [],
+      "metabolic_stability": [],
+      "evidence": []
+    },
+    "excretion": {
+      "routes": [],
+      "transporters": [],
+      "evidence": []
+    },
+    "toxicity": {
+      "hepatotoxicity": [],
+      "nephrotoxicity": [],
+      "cardiotoxicity": [],
+      "neurotoxicity": [],
+      "genotoxicity": [],
+      "carcinogenicity": [],
+      "reproductive_developmental_toxicity": [],
+      "other_toxicity": [],
+      "evidence": [],
+      "data_status": "not_assessed"
+    },
+    "prediction_status": "not_assessed",
+    "interpretation_policy": {
+      "predictions_are_not_experimental_measurements": true,
+      "missing_values_are_not_negative_findings": true
+    }
+  },
+  "clinical_information": {
+    "indications": [],
+    "uses": [],
+    "dosage": [],
+    "dosage_forms": [],
+    "routes": [
+      "oral"
+    ],
+    "administration_instructions": [],
+    "contraindications": [],
+    "warnings": [],
+    "precautions": [],
+    "adverse_reactions": []
+  },
+  "pharmacology": {
+    "mechanism_of_action": {
+      "mechanism_summary": [
+        {
+          "value": "The reviewed label describes inhibition of prostaglandin synthesis as the probable mechanism in primary dysmenorrhea; this is a context-specific label statement, not a complete molecular pathway.",
+          "source": "DailyMed ibuprofen prescription tablet label",
+          "evidence_type": "regulatory_label",
+          "population": "label-described clinical use; human",
+          "route": "oral",
+          "formulation": "prescription tablet",
+          "study_context": "mechanism discussion for primary dysmenorrhea",
+          "evidence": {
+            "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "section": "Clinical Pharmacology",
+            "jurisdiction": "United States"
+          }
+        }
+      ],
+      "site_of_action": null,
+      "molecular_process": null,
+      "cellular_effect": null,
+      "physiological_effect": null,
+      "therapeutic_effect": null,
+      "evidence": []
+    },
+    "targets": [],
+    "pharmacokinetics": {
+      "absorption": {
+        "rate_of_absorption": [
+          {
+            "value": "Food slows the rate of absorption without appreciably reducing the extent of absorption, as described for the reviewed tablet label.",
+            "source": "DailyMed ibuprofen prescription tablet label",
+            "evidence_type": "regulatory_label",
+            "population": "human; label context",
+            "route": "oral",
+            "formulation": "prescription tablet",
+            "study_context": "food-effect statement in product labeling",
+            "evidence": {
+              "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+              "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+              "section": "Clinical Pharmacology",
+              "jurisdiction": "United States"
+            }
+          }
+        ],
+        "extent_of_absorption": null,
+        "bioavailability": null,
+        "time_to_peak_concentration": [
+          {
+            "value": "1–2 hours",
+            "source": "DailyMed ibuprofen prescription tablet label",
+            "evidence_type": "regulatory_label",
+            "population": "human; label context",
+            "route": "oral",
+            "formulation": "prescription tablet",
+            "dose": null,
+            "study_context": "label-reported peak serum concentration timing",
+            "evidence": {
+              "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+              "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+              "section": "Clinical Pharmacology",
+              "jurisdiction": "United States"
+            }
+          }
+        ],
+        "other_information": []
+      },
+      "distribution": {
+        "plasma_protein_binding": null,
+        "volume_of_distribution": null,
+        "tissue_distribution": null,
+        "other_information": []
+      },
+      "metabolism": {
+        "metabolic_pathways": [],
+        "metabolizing_enzymes": [],
+        "metabolites": [],
+        "other_information": []
+      },
+      "excretion": {
+        "route_of_elimination": [],
+        "renal_excretion": null,
+        "fecal_excretion": null,
+        "fraction_excreted_unchanged": null,
+        "other_information": []
+      },
+      "half_life": [
+        {
+          "value": "1.8–2 hours",
+          "source": "DailyMed ibuprofen prescription tablet label",
+          "evidence_type": "regulatory_label",
+          "population": "human; label context",
+          "route": "oral",
+          "formulation": "prescription tablet",
+          "study_context": "serum half-life reported in product labeling",
+          "evidence": {
+            "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "section": "Clinical Pharmacology",
+            "jurisdiction": "United States"
+          }
+        }
+      ]
+    },
+    "pharmacodynamics": {
+      "schema_version": "1.0",
+      "status": "not_assessed",
+      "chembl": null,
+      "dailymed": null,
+      "moa_source_results": {},
+      "bioactivity_records": [],
+      "quantitative_activities": [],
+      "quantitative_activity_count": 0,
+      "evidence": [],
+      "data_coverage": {
+        "mechanism_evidence": "evidence_limited",
+        "quantitative_activity_evidence": "not_assessed",
+        "clinical_pd_narrative": "not_assessed",
+        "exposure_response": "not_implemented"
+      },
+      "interpretation_policy": {
+        "experimental_activity_is_not_clinical_efficacy": true,
+        "assay_context_must_be_preserved": true,
+        "missing_values_are_not_negative_findings": true
+      }
+    }
+  },
+  "mechanism_pathway": {
+    "status": "not_assessed",
+    "nodes": [],
+    "edges": [],
+    "biological_scales": [
+      "molecular",
+      "cellular",
+      "tissue",
+      "organ",
+      "whole_body"
+    ],
+    "evidence": [],
+    "visualization_policy": "render_only_evidence_supported_relationships"
+  },
+  "interactions": {
+    "drug_drug": [],
+    "drug_food": [],
+    "drug_disease": [],
+    "drug_other": []
+  },
+  "special_populations": {
+    "pregnancy": {
+      "status": "evidence_limited",
+      "records": [
+        {
+          "value": "The reviewed consumer label warns of NSAID-associated fetal renal dysfunction and oligohydramnios from around 20 weeks, and advises avoidance from around 30 weeks because of premature ductus arteriosus closure risk. Product-label and gestational context must be retained.",
+          "source": "DailyMed ibuprofen consumer label",
+          "evidence_type": "regulatory_label",
+          "population": "pregnancy; gestational timing specified in label",
+          "route": "label-specific",
+          "formulation": "consumer-labeled ibuprofen product",
+          "study_context": "pregnancy warning; not a universal individualized recommendation",
+          "evidence": {
+            "set_id": "b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&setid=b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "section": "Warnings",
+            "jurisdiction": "United States"
+          }
+        }
+      ]
+    },
+    "lactation": null,
+    "pediatric": {
+      "status": "evidence_limited",
+      "records": [
+        {
+          "value": "The reviewed prescription tablet label states safety and effectiveness are not established in pediatric patients for that product; this must not be generalized to all pediatric ibuprofen formulations.",
+          "source": "DailyMed ibuprofen prescription tablet label",
+          "evidence_type": "regulatory_label",
+          "population": "pediatric; product-specific",
+          "route": "oral",
+          "formulation": "reviewed prescription tablet",
+          "study_context": "product-label pediatric statement",
+          "evidence": {
+            "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+            "section": "Pediatric Use",
+            "jurisdiction": "United States"
+          }
+        }
+      ]
+    },
+    "geriatric": {
+      "status": "evidence_limited",
+      "records": [
+        {
+          "value": "The reviewed label identifies older age among contexts associated with increased renal-effect risk; this is a risk-context statement, not a complete geriatric assessment.",
+          "source": "DailyMed ibuprofen consumer label",
+          "evidence_type": "regulatory_label",
+          "population": "older adults; label risk context",
+          "route": "label-specific",
+          "formulation": "consumer-labeled ibuprofen product",
+          "study_context": "renal effects and risk factors",
+          "evidence": {
+            "set_id": "b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&setid=b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "section": "Warnings",
+            "jurisdiction": "United States"
+          }
+        }
+      ]
+    },
+    "renal": {
+      "status": "evidence_limited",
+      "records": [
+        {
+          "value": "The reviewed label describes renal effects and identifies impaired renal function, heart failure, liver dysfunction, concomitant diuretics or ACE inhibitors, and older age as higher-risk contexts.",
+          "source": "DailyMed ibuprofen consumer label",
+          "evidence_type": "regulatory_label",
+          "population": "human; risk contexts listed in label",
+          "route": "label-specific",
+          "formulation": "consumer-labeled ibuprofen product",
+          "study_context": "renal effects warning",
+          "evidence": {
+            "set_id": "b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&setid=b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+            "section": "Warnings",
+            "jurisdiction": "United States"
+          }
+        }
+      ]
+    },
+    "hepatic": null
+  },
+  "safety": {
+    "overdose": null,
+    "toxicity": null,
+    "important_warnings": [
+      {
+        "value": "The reviewed consumer label includes boxed cardiovascular thrombotic and serious gastrointestinal risk warnings. These are source-specific label warnings and are not an individualized risk estimate.",
+        "source": "DailyMed ibuprofen consumer label",
+        "evidence_type": "regulatory_label",
+        "population": "human; product-label context",
+        "route": "label-specific",
+        "formulation": "consumer-labeled ibuprofen product",
+        "study_context": "boxed warnings",
+        "evidence": {
+          "set_id": "b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&setid=b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+          "section": "Boxed Warning",
+          "jurisdiction": "United States"
+        }
+      }
+    ],
+    "clinical_safety_intelligence": {
+      "schema_version": "1.0",
+      "status": "evidence_limited",
+      "records": [],
+      "record_count": 0,
+      "coverage_by_domain": {},
+      "source_status": {}
+    },
+    "storage": null,
+    "inactive_ingredients": [],
+    "medication_safety_information": []
+  },
+  "evidence": {
+    "sources": [
+      {
+        "name": "DailyMed ibuprofen prescription tablet label",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ea0e303-3967-4d71-8255-ac42a841ce28",
+        "set_id": "8ea0e303-3967-4d71-8255-ac42a841ce28",
+        "jurisdiction": "United States",
+        "status": "reviewed_source",
+        "scope": "prescription tablet; product-specific PK, mechanism and pediatric statements"
+      },
+      {
+        "name": "DailyMed ibuprofen consumer label",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&setid=b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+        "set_id": "b6a6c940-daf6-4e0e-aefb-35cce87a9a55",
+        "jurisdiction": "United States",
+        "status": "reviewed_source",
+        "scope": "consumer-labeled product; warnings, pregnancy and renal risk context"
+      },
+      {
+        "name": "PubChem Compound Summary for Ibuprofen",
+        "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3672",
+        "record_id": "CID-3672",
+        "status": "dataset_present_not_independently_validated",
+        "scope": "source annotations retained separately; not treated as complete clinical ADMET"
+      }
+    ],
+    "conflicts": [],
+    "confidence": null
+  },
+  "educational": {
+    "patient_explanation": null,
+    "basic_explanation": null,
+    "student_explanation": null,
+    "advanced_explanation": null,
+    "key_learning_points": [],
+    "mechanism_visualization": {},
+    "student_learning_objectives": [],
+    "public_learning_objectives": [],
+    "terminology": [],
+    "visualization_assets": {
+      "molecular_structure": null,
+      "target_interaction": null,
+      "adme_journey": null,
+      "organ_effects": null,
+      "animation_status": "not_implemented"
+    }
+  }
+}
