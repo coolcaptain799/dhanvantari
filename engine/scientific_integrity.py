@@ -27,7 +27,7 @@ CONTEXT_KEYS = (
     "study_context", "study_design", "time_context",
 )
 EVIDENCE_KEYS = {"source", "evidence_type", "value"}
-NUMERIC_TEXT = re.compile(r"(?<![A-Za-z])[-+]?\d+(?:[.,]\d+)?\s*(?:%|mg|mcg|µg|ug|ng|g|mL|ml|L|h|hr|hours?|minutes?|days?|weeks?)?", re.I)
+NUMERIC_TEXT = re.compile(r"(?<![A-Za-z])[-+]?\d+(?:[.,]\d+)?\s*(?:%|mg|mcg|µg|ug|ng|g|mL|ml|L|h|hr|hours?|minutes?|days?|weeks?|µM|uM|nM|mM|mol/L|mmol/L|mg/L|mcg/mL|µg/mL|ug/mL|ng/mL|mg/kg|mL/min|L/h|L/kg)", re.I)
 
 
 def _has_content(value: Any) -> bool:
