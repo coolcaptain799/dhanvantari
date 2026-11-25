@@ -73,6 +73,21 @@ After the initial one-profile audit, a new version-controlled partial ibuprofen 
 - ADMET prediction status remains `not_assessed`; no missing values were imputed.
 - The profile is a partial evidence record, not a complete monograph or clinically validated profile.
 
-A regression test now checks identity mapping, traceability, context, and the explicit unknown/evidence-limited boundaries. The catalogue coverage test has been updated to expect two profile matches and eight dataset-only medicines. The full CI run for these latest changes is pending; do not treat the new profile as CI-verified until that run completes successfully.
+A regression test now checks identity mapping, traceability, context, and the explicit unknown/evidence-limited boundaries. The catalogue coverage test has been updated to expect two profile matches and eight dataset-only medicines. The profile and its regression checks passed the full GitHub CI run at commit `d37d51b38b2f6aad3b62ffe8b4e8d60155bc8bdd` (run `45671122004`).
 
 The earlier run at commit `603c3dd` remains the one-profile baseline. It must not be described as the current repository inventory after this follow-up.
+
+
+## Runtime database integration — 2026-11-25
+
+The partial ibuprofen profile is now imported into the configured database during container startup:
+
+1. `database.migrate` creates/applies the schema.
+2. `tools.import_curated_profiles` imports only files explicitly marked `repository_curated` and `partial_source_review`.
+3. A deterministic profile ID makes repeated imports idempotent.
+4. The importer leaves the database `last_verified_at` field null; it does not pretend that a curated record was live-verified.
+5. The API cache allows this explicitly marked curated partial profile to be served while preserving its partial status.
+
+The CI SQLite round-trip test verified that ibuprofen (RxNorm 5640) is imported, retrievable by ingredient identity, remains `partial_source_review`, and has no fabricated live-verification timestamp. The same run passed 1,041 tests, 81 subtests, the five PostgreSQL integration tests, both audits, and artifact upload.
+
+The scientific-integrity audit still reports evidence-quality gaps in the catalogue. Those findings remain visible in the generated artifact and are not waived by the successful software CI run.
