@@ -33,13 +33,13 @@ def _decode_profile(path: Path):
     raise ValueError("profile is not valid UTF-16/UTF-8 JSON")
 
 
-def _load_profiles(root: Path, db_path, explicit_paths: list[Path]):
+def _load_profiles(root: Path, db_path, explicit_paths: list[Path], database_only: bool = False):
     profiles = []
     errors = []
-    paths = explicit_paths or [
+    paths = [] if database_only else (explicit_paths or [
         path for path in root.rglob("*profile*.json")
         if not any(part in EXCLUDED for part in path.relative_to(root).parts)
-    ]
+    ])
     seen = set()
     for path in sorted(paths, key=lambda item: str(item).casefold()):
         path = path.resolve()
@@ -80,6 +80,8 @@ def main():
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--db", default=None, help="Optional SQLite path or PostgreSQL URL; otherwise use DATABASE_URL / DHANVANTARI_DATABASE_URL")
     parser.add_argument("--report-only", action="store_true", help="Write and summarize findings without failing the process for scientific coverage gaps; malformed sources and unreadable records remain visible in the report.")
+    parser.add_argument("--database-only", action="store_true",
+                        help="Audit only medicine_profiles rows from the configured SQLite/PostgreSQL database; do not scan profile JSON files.")
     parser.add_argument("--profile", action="append", type=Path, default=[],
                         help="Optional profile JSON path; repeat to audit multiple files. By default, scan profile-named JSON files.")
     parser.add_argument("--output", type=Path, default=ROOT / "reports" / "scientific_integrity_audit.json")
@@ -87,7 +89,7 @@ def main():
 
     root = args.root.resolve()
     db_path = args.db
-    profiles, database, errors = _load_profiles(root, db_path, args.profile)
+    profiles, database, errors = _load_profiles(root, db_path, args.profile, database_only=args.database_only)
     report = audit_profile_collection(profiles)
     report["report_schema_version"] = "1.0"
     report["database_inventory"] = database
@@ -103,7 +105,7 @@ def main():
         for profile in report["profiles"]
     )
     report["evidence_integrity_failure_count"] = report["invalid_evidence_record_count"]
-    report["audit_scope"] = "local profile JSON and SQLite medicine_profiles records; no external retrieval"
+    report["audit_scope"] = (\n        "SQLite/PostgreSQL medicine_profiles records only; no external retrieval"\n        if args.database_only else\n        "local profile JSON and SQLite/PostgreSQL medicine_profiles records; no external retrieval"\n    )
     report["limitations"] = [
         "Metadata traceability does not authenticate sources or prove scientific truth.",
         "A populated field is not proof of clinical applicability or safety.",

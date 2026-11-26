@@ -64,6 +64,27 @@ class DatabaseAuditToolTests(unittest.TestCase):
         self.assertEqual(profiles[0][1], item)
         self.assertEqual(source_errors, [])
 
+    def test_database_only_scientific_audit_skips_json_profile_files(self):
+        database_profile = profile("database only fixture", "RX-DB-ONLY")
+        profile_id = save_profile(
+            database_profile, profile_type="active_ingredient",
+            resolution_scope="ingredient", canonical_name="database only fixture",
+            ingredient_rxnorm_id="RX-DB-ONLY", db_path=self.db,
+        )
+        (self.root / "json_only_profile.json").write_text(
+            json.dumps(profile("json only fixture", "RX-JSON-ONLY")),
+            encoding="utf-8",
+        )
+
+        profiles, database, errors = _load_profiles(
+            self.root, self.db, [], database_only=True
+        )
+        self.assertEqual(database["records_loaded"], 1)
+        self.assertEqual(len(profiles), 1)
+        self.assertEqual(profiles[0][0], f"database:{profile_id}")
+        self.assertEqual(profiles[0][1], database_profile)
+        self.assertEqual(errors, [])
+
     def test_missing_sqlite_database_is_not_created_by_audit(self):
         missing = self.root / "not-created.sqlite3"
         inventory, rows, errors = load_medicine_profiles(missing)
