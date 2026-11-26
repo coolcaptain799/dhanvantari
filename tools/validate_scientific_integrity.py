@@ -105,7 +105,7 @@ def main():
         for profile in report["profiles"]
     )
     report["evidence_integrity_failure_count"] = report["invalid_evidence_record_count"]
-    report["audit_scope"] = (\n        "SQLite/PostgreSQL medicine_profiles records only; no external retrieval"\n        if args.database_only else\n        "local profile JSON and SQLite/PostgreSQL medicine_profiles records; no external retrieval"\n    )
+    report["audit_scope"] = ("SQLite/PostgreSQL medicine_profiles records only; no external retrieval" if args.database_only else "local profile JSON and SQLite/PostgreSQL medicine_profiles records; no external retrieval")
     report["limitations"] = [
         "Metadata traceability does not authenticate sources or prove scientific truth.",
         "A populated field is not proof of clinical applicability or safety.",
