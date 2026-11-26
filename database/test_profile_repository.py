@@ -80,6 +80,58 @@ class ProfileRepositoryTests(unittest.TestCase):
         self.assertEqual(retrieved["ingredient_rxnorm_id"], "TEST123")
         self.assertIsNone(retrieved["product_rxnorm_id"])
 
+    def test_database_round_trip_preserves_mirrored_structured_mechanism_evidence(self):
+        profile = self.make_profile("Initial absorption data")
+        mechanism = {
+            "mechanism_of_action": "Cyclooxygenase inhibitor",
+            "source": "ChEMBL",
+            "evidence_type": "curated",
+            "molecule_chembl_id": "CHEMBL112",
+            "target": {"chembl_id": "CHEMBL3253"},
+            "mechanism_refs": [
+                {"ref_type": "PubMed", "ref_id": "12660052"}
+            ],
+        }
+        profile["pharmacology"].update({
+            "mechanism_of_action": {
+                "evidence": [mechanism],
+                "target_mechanism_evidence": [mechanism],
+                "source_results": {
+                    "ChEMBL": {"mechanisms": [mechanism]}
+                },
+            },
+            "pharmacodynamics": {
+                "moa_source_results": {
+                    "ChEMBL": {"mechanisms": [mechanism]}
+                }
+            },
+        })
+
+        profile_id = save_profile(
+            profile,
+            profile_type="active_ingredient",
+            resolution_scope="ingredient",
+            canonical_name="Test Medicine",
+            ingredient_rxnorm_id="TEST123",
+            db_path=self.db_path,
+        )
+        retrieved = get_profile(profile_id, db_path=self.db_path)
+
+        self.assertEqual(retrieved["profile"], profile)
+        stored_pharmacology = retrieved["profile"]["pharmacology"]
+        self.assertEqual(
+            stored_pharmacology["mechanism_of_action"]["source_results"]["ChEMBL"]["mechanisms"][0]["target"]["chembl_id"],
+            "CHEMBL3253",
+        )
+        self.assertEqual(
+            stored_pharmacology["pharmacodynamics"]["moa_source_results"]["ChEMBL"]["mechanisms"][0]["mechanism_refs"][0]["ref_id"],
+            "12660052",
+        )
+        self.assertEqual(
+            stored_pharmacology["mechanism_of_action"]["evidence"],
+            stored_pharmacology["mechanism_of_action"]["target_mechanism_evidence"],
+        )
+
     def test_updating_same_profile_does_not_create_duplicate(self):
         original_profile = self.make_profile("Initial absorption data")
 
