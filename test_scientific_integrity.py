@@ -324,6 +324,34 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(evidence["status"], "traceable_metadata_present")
 
 
+    def test_explicitly_unreported_study_context_is_preserved_without_guessing(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "study_observations": [{
+                    "value": "Single or repeated administration of 15-60 mg/kg acetaminophen to mice.",
+                    "source": "PubMed",
+                    "evidence_type": "curated",
+                    "evidence": {
+                        "pmid": "20720158",
+                        "context": {
+                            "population": "Mice",
+                            "species": "Mouse",
+                            "route": "Not reported in the PubMed abstract",
+                            "formulation": "Not reported in the PubMed abstract",
+                            "dose": "15-60 mg/kg; single or repeated administration",
+                            "study_context": "Nassini et al. 2010 in-vivo mouse observations",
+                        },
+                    },
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertEqual(evidence["numeric_context_gaps"], [])
+        self.assertEqual(evidence["status"], "traceable_metadata_present")
+
+
     def test_nested_chembl_assay_and_document_ids_count_as_provenance(self):
         profile = base_profile()
         profile["pharmacology"] = {
