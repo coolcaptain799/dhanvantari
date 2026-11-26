@@ -1,4 +1,4 @@
-"""Regression tests for read-only audit access to SQLite and PostgreSQL."""
+"""Regression tests for read-only JSON and database audit access across SQLite and PostgreSQL."""
 import json
 import os
 import tempfile
