@@ -105,6 +105,13 @@ jobs:
       - name: Verify PostgreSQL migration and repository round trip
         run: python -m pytest -q database/test_postgres_integration.py
 
+      - name: Prepare curated PostgreSQL database for scientific audit
+        env:
+          DHANVANTARI_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: |
+          python -m database.migrate
+          python -m tools.import_curated_profiles --db "$TEST_DATABASE_URL"
+
       - name: Generate medicine catalogue audit
         run: python tools/audit_medicine_catalog.py --output reports/medicine_catalog_audit_latest.json
 
@@ -132,6 +139,29 @@ jobs:
           print("SQLite scientific evidence audit passed")
           PY
 
+      - name: Generate PostgreSQL scientific evidence integrity audit
+        env:
+          DHANVANTARI_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: |
+          python tools/validate_scientific_integrity.py --db "$TEST_DATABASE_URL" --database-only --report-only --output reports/scientific_integrity_postgresql_audit_latest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/scientific_integrity_postgresql_audit_latest.json").read_text(encoding="utf-8"))
+          quality = report["evidence_quality_summary"]
+          inventory = report["database_inventory"]
+          assert report["profile_count"] == 2, report["profile_count"]
+          assert report["structurally_valid_count"] == 2, report["structurally_valid_count"]
+          assert inventory["backend"] == "postgresql", inventory
+          assert inventory["records_loaded"] == 2, inventory
+          assert quality["evidence_record_count"] == 113, quality
+          assert quality["traceable_metadata_count"] == 113, quality
+          assert quality["missing_core_metadata_count"] == 0, quality
+          assert quality["incomplete_provenance_count"] == 0, quality
+          assert quality["incomplete_scientific_context_count"] == 0, quality
+          print("PostgreSQL scientific evidence audit passed")
+          PY
+
       - name: Upload medicine and scientific integrity audit reports
         uses: actions/upload-artifact@v4
         with:
@@ -140,5 +170,6 @@ jobs:
             reports/medicine_catalog_audit_latest.json
             reports/scientific_integrity_audit_latest.json
             reports/scientific_integrity_database_audit_latest.json
+            reports/scientific_integrity_postgresql_audit_latest.json
           if-no-files-found: error
           retention-days: 14
