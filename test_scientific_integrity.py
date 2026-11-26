@@ -420,12 +420,12 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(result["duplicate_evidence_group_count"], 1)
         repeated = [item for item in result["evidence_records"] if item["duplicate_occurrence"]]
         self.assertEqual(len(repeated), 2)
-        expected_paths = {
+        expected_paths = [
             "$.pharmacology.mechanism_of_action.evidence[0]",
             "$.pharmacology.mechanism_of_action.source_results.ChEMBL.mechanisms[0]",
-        }
-        self.assertEqual(set(repeated[0]["duplicate_paths"]), expected_paths)
-        self.assertEqual(set(repeated[1]["duplicate_paths"]), expected_paths)
+        ]
+        self.assertEqual(repeated[0]["duplicate_paths"], expected_paths)
+        self.assertEqual(repeated[1]["duplicate_paths"], expected_paths)
 
 
     def test_unique_evidence_record_has_no_duplicate_projection_paths(self):
