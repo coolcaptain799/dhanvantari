@@ -49,11 +49,52 @@ def _metadata(record: dict) -> dict:
     return {}
 
 
+def _structured_source_identifiers(record: dict) -> dict:
+    """Extract stable identifiers from known structured source payloads.
+
+    ChEMBL records carry assay/document/target identifiers in nested objects,
+    while curated mechanism records carry PubMed references in mechanism_refs.
+    These are source identifiers, not independent proof that a claim is valid.
+    """
+    identifiers = {}
+    for key in ("activity_chembl_id", "molecule_chembl_id", "target_chembl_id"):
+        value = record.get(key)
+        if _has_content(value):
+            identifiers[key] = value
+
+    for parent_key in ("assay", "document", "target"):
+        nested = record.get(parent_key)
+        if isinstance(nested, dict):
+            chembl_id = nested.get("chembl_id")
+            if _has_content(chembl_id):
+                identifiers[f"{parent_key}_chembl_id"] = chembl_id
+
+    metadata = _metadata(record)
+    mechanism_refs = metadata.get("mechanism_refs")
+    if isinstance(mechanism_refs, list):
+        refs = []
+        for ref in mechanism_refs:
+            if not isinstance(ref, dict):
+                continue
+            item = {
+                key: ref[key]
+                for key in ("ref_type", "ref_id", "ref_url")
+                if _has_content(ref.get(key))
+            }
+            if item:
+                refs.append(item)
+        if refs:
+            identifiers["mechanism_refs"] = refs
+    return identifiers
+
+
 def _has_provenance(record: dict) -> bool:
     metadata = _metadata(record)
     if any(_has_content(metadata.get(key)) for key in PROVENANCE_KEYS):
         return True
     if any(_has_content(record.get(key)) for key in PROVENANCE_KEYS):
+        return True
+    if _structured_source_identifiers(record):
         return True
     evidence_text = record.get("evidence")
     return isinstance(evidence_text, str) and bool(evidence_text.strip())
@@ -219,6 +260,9 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
             for key in PROVENANCE_KEYS
             if _has_content(metadata.get(key, record.get(key)))
         }
+        structured_provenance = _structured_source_identifiers(record)
+        if structured_provenance:
+            provenance["structured_source_identifiers"] = structured_provenance
         signature = None
         if not missing:
             signature = json.dumps(
