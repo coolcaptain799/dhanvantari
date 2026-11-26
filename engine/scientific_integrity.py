@@ -300,10 +300,15 @@ def audit_scientific_integrity(profile: Any, source: str = "unknown") -> dict:
     duplicate_record_count = sum(
         count for count in signature_counts.values() if count > 1
     )
+    signature_paths = {}
+    for item, signature in zip(evidence_results, duplicate_signatures):
+        if signature is not None:
+            signature_paths.setdefault(signature, []).append(item["path"])
     for item, signature in zip(evidence_results, duplicate_signatures):
         if signature is not None and signature_counts[signature] > 1:
             item["duplicate_count"] = signature_counts[signature]
             item["duplicate_occurrence"] = True
+            item["duplicate_paths"] = signature_paths[signature]
 
     counts = Counter(item["status"] for item in evidence_results)
     if counts.get("insufficient_core_metadata"):
