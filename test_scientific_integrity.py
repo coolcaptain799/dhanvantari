@@ -306,5 +306,71 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(summary["priority_counts"]["medium"], 1)
 
 
+    def test_nested_chembl_assay_and_document_ids_count_as_provenance(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "bioactivity": [{
+                    "value": "0.81",
+                    "source": "ChEMBL",
+                    "evidence_type": "experimental",
+                    "assay": {"chembl_id": "CHEMBL702885"},
+                    "document": {"chembl_id": "CHEMBL1134302"},
+                    "target": {"chembl_id": "CHEMBL3253"},
+                    "molecule_chembl_id": "CHEMBL112",
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertTrue(evidence["provenance_present"])
+        self.assertEqual(evidence["status"], "traceable_metadata_present")
+        self.assertEqual(result["traceable_evidence_count"], 1)
+
+    def test_nested_pubmed_mechanism_references_count_as_provenance(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "mechanism_of_action": {
+                "target_mechanism_evidence": [{
+                    "value": "Cyclooxygenase inhibitor",
+                    "source": "ChEMBL",
+                    "evidence_type": "curated",
+                    "evidence": {
+                        "mechanism_refs": [{
+                            "ref_id": "12660052",
+                            "ref_type": "PubMed",
+                            "ref_url": "https://europepmc.org/abstract/MED/12660052",
+                        }]
+                    },
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertTrue(result["evidence_records"][0]["provenance_present"])
+        self.assertEqual(result["traceable_evidence_count"], 1)
+
+    def test_distinct_nested_chembl_assays_are_not_collapsed_as_duplicates(self):
+        profile = base_profile()
+        common = {
+            "value": "0.81",
+            "source": "ChEMBL",
+            "evidence_type": "experimental",
+            "document": {"chembl_id": "CHEMBL1134302"},
+            "target": {"chembl_id": "CHEMBL3253"},
+            "molecule_chembl_id": "CHEMBL112",
+        }
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "bioactivity": [
+                    {**common, "assay": {"chembl_id": "CHEMBL702885"}},
+                    {**common, "assay": {"chembl_id": "CHEMBL702886"}},
+                ]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["duplicate_evidence_group_count"], 0)
+        self.assertEqual(result["duplicate_evidence_record_count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
