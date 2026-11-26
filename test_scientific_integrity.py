@@ -428,6 +428,24 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(set(repeated[1]["duplicate_paths"]), expected_paths)
 
 
+    def test_unique_evidence_record_has_no_duplicate_projection_paths(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "bioactivity": [{
+                    "value": "0.81",
+                    "source": "ChEMBL",
+                    "evidence_type": "experimental",
+                    "assay": {"chembl_id": "CHEMBL702885"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertFalse(evidence["duplicate_occurrence"])
+        self.assertNotIn("duplicate_paths", evidence)
+
+
     def test_distinct_nested_chembl_assays_are_not_collapsed_as_duplicates(self):
         profile = base_profile()
         common = {
