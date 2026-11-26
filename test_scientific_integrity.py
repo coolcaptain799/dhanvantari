@@ -306,6 +306,24 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertEqual(summary["priority_counts"]["medium"], 1)
 
 
+    def test_numeric_context_parser_does_not_treat_healthy_as_hours(self):
+        profile = base_profile()
+        profile["pharmacology"] = {
+            "pharmacodynamics": {
+                "study_summary": [{
+                    "value": "A total of 20 patients and 25 healthy controls were enrolled.",
+                    "source": "PubChem",
+                    "evidence_type": "curated",
+                    "evidence": {"pmid": "24501102"},
+                }]
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        evidence = result["evidence_records"][0]
+        self.assertEqual(evidence["numeric_context_gaps"], [])
+        self.assertEqual(evidence["status"], "traceable_metadata_present")
+
+
     def test_nested_chembl_assay_and_document_ids_count_as_provenance(self):
         profile = base_profile()
         profile["pharmacology"] = {
