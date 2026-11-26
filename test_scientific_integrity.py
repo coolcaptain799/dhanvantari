@@ -395,6 +395,39 @@ class ScientificIntegrityTests(unittest.TestCase):
         self.assertTrue(result["evidence_records"][0]["provenance_present"])
         self.assertEqual(result["traceable_evidence_count"], 1)
 
+    def test_repeated_source_claim_reports_all_projection_paths_without_deleting_records(self):
+        profile = base_profile()
+        claim = {
+            "value": "Cyclooxygenase inhibitor",
+            "source": "ChEMBL",
+            "evidence_type": "curated",
+            "evidence": {
+                "mechanism_refs": [{
+                    "ref_id": "12660052",
+                    "ref_type": "PubMed",
+                    "ref_url": "https://pubmed.ncbi.nlm.nih.gov/12660052/",
+                }]
+            },
+        }
+        profile["pharmacology"] = {
+            "mechanism_of_action": {
+                "evidence": [claim],
+                "source_results": {"ChEMBL": {"mechanisms": [claim]}},
+            }
+        }
+        result = audit_scientific_integrity(profile)
+        self.assertEqual(result["evidence_record_count"], 2)
+        self.assertEqual(result["duplicate_evidence_group_count"], 1)
+        repeated = [item for item in result["evidence_records"] if item["duplicate_occurrence"]]
+        self.assertEqual(len(repeated), 2)
+        expected_paths = {
+            "$.pharmacology.mechanism_of_action.evidence[0]",
+            "$.pharmacology.mechanism_of_action.source_results.ChEMBL.mechanisms[0]",
+        }
+        self.assertEqual(set(repeated[0]["duplicate_paths"]), expected_paths)
+        self.assertEqual(set(repeated[1]["duplicate_paths"]), expected_paths)
+
+
     def test_distinct_nested_chembl_assays_are_not_collapsed_as_duplicates(self):
         profile = base_profile()
         common = {
