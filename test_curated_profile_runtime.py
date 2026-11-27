@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from database.migrate import migrate
 from database.profile_repository import get_profile_by_identity
-from tools.import_curated_profiles import import_curated_profiles
+from tools.import_curated_profiles import import_curated_profiles, _read_json, LEGACY_CURATED_PROFILES
 from webapp.server import _cached_profile_is_fresh
 
 
@@ -40,6 +40,22 @@ class CuratedProfileRuntimeTests(unittest.TestCase):
                     self.assertIsNotNone(matches)
                     self.assertEqual(matches["profile"]["profile_status"], "partial_source_review")
                     self.assertEqual(matches["last_verified_at"], None)
+
+                    source_path = next(
+                        path for path in ROOT.glob("*_live_profile.json")
+                        if str(_read_json(path).get("identity", {}).get("ingredient_rxnorm_id")) == rxnorm_id
+                    )
+                    expected_profile = _read_json(source_path)
+                    if source_path.name in LEGACY_CURATED_PROFILES:
+                        expected_profile = dict(expected_profile)
+                        expected_profile["profile_origin"] = "repository_curated"
+                        expected_profile["profile_status"] = "partial_source_review"
+                        expected_profile["source_review_date"] = "2026-11-15"
+                    self.assertEqual(
+                        matches["profile"],
+                        expected_profile,
+                        f"{source_path.name}: database import/retrieval changed curated profile content",
+                    )
 
     def test_curated_partial_profile_is_cacheable_without_verified_timestamp(self):
         row = {
