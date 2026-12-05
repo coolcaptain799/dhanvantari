@@ -2025,3 +2025,22 @@ body::before {
 }
 /* report glow layer: subtle — body already carries the artwork */
 #results::before { opacity: .45; }
+
+/* ===== v24. LAYOUT FIX (user review) — one background only, structure figures
+   stacked & captioned. The DNA art lives ONCE on <body>; section layers get
+   soft glows instead of repeating the artwork (no more overlapping helices). ===== */
+#results::before { opacity: 0; }
+#sec-docking::before {
+  background:
+    radial-gradient(130% 150% at 92% -12%, rgba(45, 212, 191, .16), transparent 46%),
+    radial-gradient(90% 110% at 0% 110%, rgba(139, 92, 246, .12), transparent 42%);
+  opacity: 1;
+}
+.pdb-hero-side { flex-direction: column; align-items: stretch; gap: 14px; }
+.pdb-fig { margin: 0; width: 100%; }
+.pdb-fig .pdb-img { width: 100%; display: block; }
+.pdb-fig figcaption {
+  margin-top: 6px; font-size: .74rem; font-weight: 700; color: var(--muted);
+  letter-spacing: .02em; text-align: center;
+}
+.pdb-img-rel { margin-top: 0; }

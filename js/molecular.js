@@ -153,12 +153,18 @@ window.MOLECULAR = (function () {
                 ${(g.residues || []).map(r => `<span class="res-chip">${esc(r)}</span>`).join("")}</div>`).join("")}</div>` : ""}
           </div>
           <div class="pdb-hero-side">
-            <img class="pdb-img" alt="Structure ${esc(p.id)} at RCSB PDB"
-              src="${(window.PROTEIN_ART && window.PROTEIN_ART[p.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(p.id).toLowerCase() + "_assembly-1.jpeg")}"
-              onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>
-            ${rel ? `<img class="pdb-img pdb-img-rel" alt="Structure ${esc(rel.id)} at RCSB PDB"
-              src="${(window.PROTEIN_ART && window.PROTEIN_ART[rel.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(rel.id).toLowerCase() + "_assembly-1.jpeg")}"
-              onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>` : ""}
+            <figure class="pdb-fig">
+              <img class="pdb-img" alt="Structure ${esc(p.id)} at RCSB PDB"
+                src="${(window.PROTEIN_ART && window.PROTEIN_ART[p.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(p.id).toLowerCase() + "_assembly-1.jpeg")}"
+                onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>
+              <figcaption>PDB ${esc(p.id)}${p.organism ? " · " + esc(p.organism) : ""}</figcaption>
+            </figure>
+            ${rel ? `<figure class="pdb-fig">
+              <img class="pdb-img" alt="Structure ${esc(rel.id)} at RCSB PDB"
+                src="${(window.PROTEIN_ART && window.PROTEIN_ART[rel.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(rel.id).toLowerCase() + "_assembly-1.jpeg")}"
+                onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>
+              <figcaption>Related: PDB ${esc(rel.id)} — the acetyl mark</figcaption>
+            </figure>` : ""}
           </div>
         </div>
         ${steps}
