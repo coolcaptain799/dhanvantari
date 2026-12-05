@@ -1,0 +1,253 @@
+/* ============================================================
+   DHANVANTARI — movie.css
+   🎬 Cinematic ADME Journey Player styles
+   ============================================================ */
+
+.movie-root {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+}
+.movie-backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(1000px 600px at 50% 20%, rgba(20, 30, 60, .9), rgba(4, 7, 16, .97));
+  backdrop-filter: blur(6px);
+}
+.movie-shell {
+  position: relative; width: min(1060px, 96vw);
+  display: flex; flex-direction: column; gap: 0;
+  animation: movieIn .45s ease;
+}
+@keyframes movieIn {
+  from { opacity: 0; transform: translateY(18px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- stage & scenes ---------- */
+.movie-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  border-radius: 20px 20px 0 0; overflow: hidden;
+  border: 1px solid var(--line, #263450); border-bottom: none;
+  background: #060b18;
+}
+.movie-scene {
+  position: absolute; inset: 0;
+  opacity: 0; visibility: hidden;
+  transition: opacity .8s ease, visibility .8s;
+}
+.movie-scene.active {
+  opacity: 1; visibility: visible;
+}
+/* ken-burns runs on every scene (hidden ones are invisible) so the zoom
+   level persists during fade-out — no snap-back jump on scene change */
+.movie-scene .movie-art {
+  animation: kenburns 11s ease-out forwards;
+}
+@keyframes kenburns {
+  from { transform: scale(1.0); }
+  to   { transform: scale(1.075); }
+}
+.movie-art, .movie-art svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- title flash card ---------- */
+.movie-flash {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; text-align: center; padding: 24px;
+  background: radial-gradient(700px 380px at 50% 35%, rgba(45, 212, 191, .16), rgba(6, 11, 24, .94));
+}
+.movie-flash h2 {
+  font-size: clamp(1.5rem, 3.6vw, 2.6rem);
+  background: linear-gradient(92deg, #eef6ff 15%, #2dd4bf 55%, #8b5cf6 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.movie-flash b { color: inherit; }
+.movie-flash p { color: var(--muted, #94a7c4); font-size: 1.05rem; }
+.movie-flash.hide { display: none; }
+
+/* ---------- caption bar ---------- */
+.movie-bar {
+  display: flex; gap: 18px; align-items: stretch;
+  background: linear-gradient(180deg, #101a30, #0c1425);
+  border: 1px solid var(--line, #263450); border-top: none;
+  border-radius: 0 0 20px 20px; padding: 18px 22px;
+}
+.movie-caption { flex: 1; min-width: 0; }
+.movie-caption-head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.movie-caption-head strong { color: #7ef7c4; font-size: 1.02rem; letter-spacing: .3px; }
+.movie-note {
+  font-size: .74rem; color: #fbbf24; background: rgba(251, 191, 36, .1);
+  border: 1px solid rgba(251, 191, 36, .32); padding: 3px 11px; border-radius: 999px;
+}
+.movie-caption p { color: var(--muted, #94a7c4); font-size: .93rem; line-height: 1.55; }
+
+.movie-progress {
+  height: 5px; border-radius: 99px; background: #1a2742;
+  overflow: hidden; margin: 12px 0 10px;
+}
+.movie-progress-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, #2dd4bf, #8b5cf6);
+  border-radius: 99px; transition: width .25s linear;
+}
+
+.movie-chapters { display: flex; gap: 7px; flex-wrap: wrap; }
+.movie-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  background: #16233c; border: 1px solid var(--line, #263450);
+  color: var(--muted, #94a7c4); font-size: .72rem; font-family: inherit;
+  transition: all .2s;
+}
+.movie-chip .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #3d5178; transition: all .2s;
+}
+.movie-chip:hover { border-color: #2dd4bf; color: #7ef7c4; }
+.movie-chip.active { border-color: #2dd4bf; color: #d9fff2; background: rgba(45, 212, 191, .12); }
+.movie-chip.active .dot { background: #2dd4bf; box-shadow: 0 0 8px #2dd4bf; }
+
+.movie-controls {
+  display: flex; flex-direction: column; gap: 8px; justify-content: center;
+  min-width: 132px;
+}
+.movie-controls .btn { width: 100%; }
+
+/* ---------- shared SVG scene styles ---------- */
+.msvg text { font-family: "Segoe UI", system-ui, sans-serif; }
+.mcallout {
+  fill: #9fb3d6; font-size: 15px; letter-spacing: .4px;
+}
+.mcallout.big { fill: #cfe4ff; font-size: 18px; font-weight: 600; }
+.mstep { fill: #fbbf24; font-size: 15px; font-weight: 700; letter-spacing: .8px; }
+.mstep.green { fill: #34d399; }
+.mstep.red { fill: #f87171; }
+.msub { fill: #9fb3d6; font-size: 13px; }
+.msub.green { fill: #6ee7b7; }
+.msub.red { fill: #fca5a5; }
+.mlabel { fill: #bfe6ff; font-size: 12px; font-weight: 600; letter-spacing: .6px; }
+.mgauge-num { fill: #7ef7c4; font-size: 26px; font-weight: 800; }
+
+/* flowing dashes (blood, urine, peristalsis) */
+.flow-dash  { animation: flowMove 1.6s linear infinite; }
+.flow-dash2 { animation: flowMove 2.2s linear infinite reverse; }
+@keyframes flowMove { to { stroke-dashoffset: -28; } }
+
+/* scene 1 — peristalsis arcs (fill-box so scaleX squeezes in place) */
+.peri {
+  transform-box: fill-box; transform-origin: center;
+  animation: periSqueeze 2.2s ease-in-out infinite;
+}
+@keyframes periSqueeze {
+  0%, 100% { opacity: .25; transform: scaleX(1); }
+  45%      { opacity: .85;  transform: scaleX(.82); }
+}
+
+/* scene 2 — acid pool */
+.wave  { animation: waveShift 5.5s linear infinite; }
+.wave2 { animation: waveShift 7s linear infinite reverse; }
+@keyframes waveShift { to { transform: translateX(-160px); } }
+
+.bubble { fill: none; stroke: #c4b5fd; stroke-width: 2; opacity: .6; animation: bubbleUp 4s ease-in infinite; }
+@keyframes bubbleUp {
+  0%   { transform: translateY(0);    opacity: .65; }
+  100% { transform: translateY(-150px); opacity: 0; }
+}
+
+.shrinking-pill {
+  transform-box: fill-box; transform-origin: center;
+  animation: pillCrumble 5s ease-in-out infinite;
+}
+@keyframes pillCrumble {
+  0%, 18%  { transform: scale(1);    opacity: 1; }
+  55%      { transform: scale(.34) rotate(12deg); opacity: .5; }
+  70%, 100%{ transform: scale(.05);  opacity: 0; }
+}
+.drug-cloud circle {
+  transform-box: fill-box; transform-origin: center;
+  animation: cloudDrift 5s ease-in-out infinite;
+  opacity: 0;
+}
+.drug-cloud circle:nth-child(2) { animation-delay: .35s; }
+.drug-cloud circle:nth-child(3) { animation-delay: .7s; }
+.drug-cloud circle:nth-child(4) { animation-delay: 1.05s; }
+.drug-cloud circle:nth-child(5) { animation-delay: 1.4s; }
+.drug-cloud circle:nth-child(6) { animation-delay: 1.75s; }
+@keyframes cloudDrift {
+  0%, 12%  { opacity: 0; transform: translate(0, -18px) scale(.4); }
+  38%      { opacity: 1; }
+  80%      { opacity: .85; transform: translate(var(--dx, 10px), 22px) scale(1); }
+  100%     { opacity: 0; transform: translate(var(--dx, 10px), 44px) scale(.8); }
+}
+
+/* scene 3 — villi sway */
+.villus { transform-box: fill-box; transform-origin: bottom center; animation: villusSway 3.8s ease-in-out infinite; }
+@keyframes villusSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50%      { transform: rotate(1.6deg); }
+}
+
+/* scene 4 — glowing free drug */
+.glow-dot { filter: drop-shadow(0 0 7px rgba(126, 247, 196, .9)); }
+.alb-big  { animation: albBob 5.2s ease-in-out infinite; }
+@keyframes albBob {
+  0%, 100% { transform: translate(var(--tx, 0px), var(--ty, 0px)); }
+  50%      { transform: translate(var(--tx, 0px), calc(var(--ty, 0px) - 8px)); }
+}
+
+/* scene 6 — pain panel */
+.pain-pulse {
+  transform-box: fill-box; transform-origin: center;
+  animation: painPing 1.7s ease-out infinite;
+}
+@keyframes painPing {
+  0%   { transform: scale(.7); opacity: .9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.pg-dot { animation: pgSpawn 2.4s ease-in-out infinite; }
+@keyframes pgSpawn {
+  0%, 100% { opacity: .25; r: 4; }
+  50%      { opacity: 1;   r: 6.5; }
+}
+.sparks { animation: sparkRun 1.1s linear infinite; }
+@keyframes sparkRun { to { stroke-dashoffset: -36; } }
+
+/* pause everything when the player pauses */
+.movie-root.paused .movie-scene.active .movie-art *,
+.movie-root.paused .movie-art * { animation-play-state: paused !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  .movie-bar { flex-direction: column; }
+  .movie-controls { flex-direction: row; min-width: 0; }
+  .movie-controls .btn { width: auto; flex: 1; }
+  .movie-stage { aspect-ratio: 4 / 3; }
+  .chip-label { display: none; }
+}
+
+/* ---- v5: real anatomy photos under the animation overlay ---- */
+.movie-art { position: relative; }
+.movie-art .mphoto {
+  position: absolute; inset: 0; z-index: 0;
+  background-size: cover; background-position: center;
+}
+.movie-art svg { position: relative; z-index: 1; }
+
+/* ===== v23. in-scene caption readability (user review) =====
+   Video-subtitle treatment: heavy dark outline + drop shadow + bright fill,
+   so words stay readable over any scene art (blood cells, glows, vessels). */
+.msvg text.mcallout, .msvg text.mstep, .msvg text.msub,
+.msvg text.mlabel, .msvg text.mgauge-num {
+  paint-order: stroke fill;
+  stroke: rgba(2, 6, 23, .92);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .85));
+}
+.msvg text.mcallout { fill: #e6f1ff; font-size: 16px; }
+.msvg text.mcallout.big { fill: #ffffff; font-size: 19px; stroke-width: 4.5px; }
+.msvg text.msub { fill: #d6e4f8; font-size: 14px; }
+.msvg text.mlabel { fill: #ddf0ff; }
+.msvg text.mstep { stroke-width: 4px; }

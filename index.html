@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="8Vc47a-8LIRhp0dn2bIoU_Bo2y2A9_C1fy4n1S-45Kk">
+  <title>Dhanvantari — Drug Intelligence Platform | A–Z Drug Data with Animated ADME</title>
+  <meta name="description" content="Free, open drug-intelligence platform: search any drug for identity, structure, physicochemical properties, animated ADME journey, pharmacodynamics, clinical data and full source traceability. Built on PubChem, OpenFDA and ChEMBL.">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="author" content="Jayanth — Dhanvantari">
+  <link rel="canonical" href="https://dhanvantari-rx.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dhanvantari">
+  <meta property="og:title" content="Dhanvantari — Drug Intelligence Platform">
+  <meta property="og:description" content="Search any drug for identity, structure, animated ADME journey, pharmacodynamics, clinical data and full source traceability. Free and open.">
+  <meta property="og:url" content="https://dhanvantari-rx.github.io/">
+  <meta property="og:image" content="https://dhanvantari-rx.github.io/img/hero.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Inline favicon (no external requests) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232dd4bf'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle'%3E%F0%9F%92%8A%3C/text%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/movie.css">
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-head">
+    <div class="head-inner">
+      <a class="logo" href="#">
+        <span class="logo-mark">⚕</span>
+        <span>Dhanvantari<small>Drug Intelligence Platform</small></span>
+      </a>
+      <div class="head-spacer"></div>
+      <span class="head-tag" title="100% free · open data · no login">Open science</span>
+    </div>
+  </header>
+
+  <!-- ================= HERO — molecule → medicine → evidence ================= -->
+  <section class="hero" id="hero">
+    <div class="hero-decor" aria-hidden="true">
+      <img class="hero-ghost hero-ghost-a hero-mol" data-drug="paracetamol" alt="">
+      <img class="hero-ghost hero-ghost-b hero-mol" data-drug="ibuprofen" alt="">
+      <svg class="hero-ecg" viewBox="0 0 1200 60" preserveAspectRatio="none">
+        <path d="M0 30 H240 l12 -18 10 34 12 -24 10 8 H520 l12 -18 10 34 12 -24 10 8 H820 l12 -18 10 34 12 -24 10 8 H1200"
+          fill="none" stroke="rgba(45,212,191,.26)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <p class="hero-kicker"><span></span>MOLECULE → MEDICINE → EVIDENCE</p>
+    <h1>Understand every drug.<br>Trace every discovery.</h1>
+    <p class="hero-sub">
+      Explore the science behind medicines — from molecular properties and mechanisms to
+      pharmacokinetics, clinical evidence, and safety.
+    </p>
+
+    <div class="search-card">
+      <p class="search-label">Explore a medicine</p>
+      <form class="search-wrap" id="searchForm" autocomplete="off">
+        <div class="search-field">
+          <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input id="drugSearch" type="text" placeholder="Search drug name, molecule, or compound..."
+                 aria-label="Drug name" required>
+        </div>
+        <button class="btn btn-primary search-cta" type="submit">Explore drug intelligence →</button>
+      </form>
+      <p class="try-row"><span class="try-label">Try:</span> <span id="quickChips"></span></p>
+    </div>
+
+    <div class="hero-feats">
+      <div class="hero-feat">
+        <svg class="feat-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+        <b>Molecular</b><em>Structure &amp; properties</em>
+      </div>
+      <div class="hero-feat">
+        <svg class="feat-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12 H7 L9.5 6 L13 18 L15.5 12 H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <b>Pharmacology</b><em>ADME &amp; mechanisms</em>
+      </div>
+      <div class="hero-feat">
+        <svg class="feat-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M8.5 9.5 L11 12 L15.5 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8.5 16 H15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <b>Evidence</b><em>Sources &amp; traceability</em>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ================= LOADER ================= -->
+  <div class="loader hidden" id="loader">
+    <div class="loader-dna"></div>
+    <p id="loadText">Contacting free databases…</p>
+  </div>
+
+  <!-- ================= RESULTS ================= -->
+  <main id="results"></main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-foot">
+    <p>
+      <b>Dhanvantari</b> — built for students, researchers and curious patients.<br>
+      Data sources: PubChem (NIH) · OpenFDA (US FDA) · ChEMBL (EMBL-EBI) — all public &amp; free.<br>
+      Educational reference only — never a substitute for professional medical advice. © <span id="year"></span>
+    </p>
+  </footer>
+
+  <!-- app scripts (dependency-free) -->
+  <script src="js/art-data.js"></script>
+  <script src="js/structure-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/mol3d.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/adme-movie.js"></script>
+  <script src="js/memory.js"></script>
+  <script src="js/molecular-data.js"></script>
+  <script src="js/molecular.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules/
+video/
+audio/
+uploads/
+tools/
+.npm/
+_build/
+*.mp4
+*.pdf
+.DS_Store

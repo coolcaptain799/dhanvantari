@@ -1,0 +1,12 @@
+{
+  "name": "dhanvantari",
+  "version": "1.0.0",
+  "description": "Dhanvantari — A to Z drug intelligence platform: type any drug name and get a complete, source-traceable, animated pharmacology report.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/render.test.js",
+    "test:api": "node tests/api.test.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "license": "MIT"
+}
