@@ -214,22 +214,26 @@ window.MOLECULAR = (function () {
         <div class="net-stat"><b>${(card && card.pgx || []).length || "–"}</b><span>gene variants</span></div>
       </div>`;
 
-    /* deterministic radial network — crisp at any size */
-    const W = 620, H = 330, cx = W / 2, cy = H / 2;
+    /* deterministic radial network — no overlapping edges, every node connected.
+       ring1 (targets) sits left/right; ring2 (pathways/partners) is offset by a
+       half-step so no two spokes ever share a ray. Outer nodes connect to the
+       hub with soft spokes ("reached via the targets" — honest, no invented
+       target→pathway mapping). */
+    const W = 680, H = 380, cx = W / 2, cy = H / 2;
     const ring1 = tNodes.slice(0, 6), ring2 = paths.map(p => p.name).slice(0, 6)
       .concat(partners.map(p => p.partner).slice(0, 4)).slice(0, 8);
-    const pos = (i, n, r) => [cx + r * Math.cos((i / Math.max(n, 1)) * 2 * Math.PI - Math.PI / 2),
-      cy + r * Math.sin((i / Math.max(n, 1)) * 2 * Math.PI - Math.PI / 2)];
-    const e1 = ring1.map((_, i) => { const [x, y] = pos(i, ring1.length, 92);
+    const start1 = Math.PI, start2 = -Math.PI / 2 + Math.PI / Math.max(ring2.length, 1) / 2;
+    const pos = (i, n, r, start) => [cx + r * Math.cos(start + (i / Math.max(n, 1)) * 2 * Math.PI),
+      cy + r * Math.sin(start + (i / Math.max(n, 1)) * 2 * Math.PI)];
+    const e1 = ring1.map((_, i) => { const [x, y] = pos(i, ring1.length, 100, start1);
       return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="net-edge"/>`; }).join("");
-    const e2 = ring1.map((_, i) => { const [x1, y1] = pos(i, ring1.length, 92);
-      const [x2, y2] = pos(i, ring2.length, 158);
-      return ring2[i] ? `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="net-edge net-edge-soft"/>` : ""; }).join("");
-    const n1 = ring1.map((t, i) => { const [x, y] = pos(i, ring1.length, 92);
-      return `<g class="net-node"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="20" class="net-dot net-dot-t"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${esc(t.length > 9 ? t.slice(0, 8) + "…" : t)}</text>
+    const e2 = ring2.map((_, i) => { const [x, y] = pos(i, ring2.length, 158, start2);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="net-edge net-edge-soft"/>`; }).join("");
+    const n1 = ring1.map((t, i) => { const [x, y] = pos(i, ring1.length, 100, start1);
+      return `<g class="net-node"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" class="net-dot net-dot-t"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${esc(t.length > 10 ? t.slice(0, 9) + "…" : t)}</text>
         <title>${esc(t)}</title></g>`; }).join("");
-    const n2 = ring2.map((t, i) => { const [x, y] = pos(i, ring2.length, 158);
-      return `<g class="net-node"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" class="net-dot net-dot-p"/><text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}">${esc(String(t).length > 11 ? String(t).slice(0, 10) + "…" : t)}</text>
+    const n2 = ring2.map((t, i) => { const [x, y] = pos(i, ring2.length, 158, start2);
+      return `<g class="net-node"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" class="net-dot net-dot-p"/><text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}">${esc(String(t).length > 13 ? String(t).slice(0, 12) + "…" : t)}</text>
         <title>${esc(t)}</title></g>`; }).join("");
     const graph = (ring1.length || ring2.length) ? `<svg class="net-svg" viewBox="0 0 ${W} ${H}" role="img"
         aria-label="Drug–target–pathway network for ${esc(drug)}">
@@ -238,7 +242,7 @@ window.MOLECULAR = (function () {
         <text x="${cx}" y="${cy + 5}" class="net-drug-label">${esc(String(drug).length > 12 ? String(drug).slice(0, 11) + "…" : drug)}</text>
         ${n1}${n2}</svg>
       <div class="net-legend"><span class="lg-drug"></span>drug <span class="lg-t"></span>target (protein/gene)
-        <span class="lg-p"></span>pathway / interaction partner</div>` : "";
+        <span class="lg-p"></span>pathway / interaction partner · dashed spokes = reached via the targets</div>` : "";
 
     return `${stats}${graph}
       ${paths.length ? `<div class="net-path-list"><div class="res-chip-h">Reactome pathways containing the targets:</div>
