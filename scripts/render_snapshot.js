@@ -62,7 +62,9 @@ const DRUG = process.argv[2] || "aspirin";
   let bodyHtml = body;
   for (const f of SCRIPTS) {
     const raw = fs.readFileSync(path.join(ROOT, f), "utf8");
-    bodyHtml = bodyHtml.replace(`<script src="${f}"></script>`, () => `<script>\n${raw}\n</script>`);
+    // tags may carry a ?v= cache-buster — match with or without it
+    const tag = new RegExp(`<script src="${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\?v=\\d+)?"></script>`);
+    bodyHtml = bodyHtml.replace(tag, () => `<script>\n${raw}\n</script>`);
   }
 
   const bootstrap = `<script>
