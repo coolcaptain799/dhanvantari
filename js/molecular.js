@@ -56,7 +56,7 @@ window.MOLECULAR = (function () {
           <div class="mol-tc-body">
             ${u.acc ? `<a class="mol-acc" href="${esc(u.url)}" target="_blank" rel="noopener">UniProt ${esc(u.acc)}</a>` : ""}
             ${u.length ? `<span class="mol-mini">🧬 ${u.length} aa</span>` : ""}
-            ${a ? `<span class="mol-mini mol-aff" title="${a.n_measurements} measured value(s), ChEMBL ${esc(a.target_chembl_id)}">⚡ pIC50 ${esc(a.pchembl_median)}${a.n_measurements > 1 ? ` <em>(n=${a.n_measurements}, ${esc(a.pchembl_min)}–${esc(a.pchembl_max)})</em>` : ` <em>(n=1)</em>`}${a.target_specific ? "" : " · family-level target"}</span>` : ""}
+            ${a ? `<span class="mol-mini mol-aff" title="${a.n_measurements} measured value(s) · ${esc(a.breakdown || "")} · ChEMBL ${esc(a.target_chembl_id)}">⚡ pChEMBL ${Number(a.pchembl_median).toFixed(2)} <em>(n=${a.n_measurements}, ${Number(a.pchembl_min).toFixed(2)}–${Number(a.pchembl_max).toFixed(2)}${a.breakdown ? " · " + esc(a.breakdown) : ""})</em>${a.target_specific ? "" : " · family-level target"}</span>` : ""}
           </div>
           ${u.function ? `<p class="mol-tc-fn">${esc(u.function)}</p>` : ""}
           ${locus ? `<div class="mol-locus-row">${locus}
