@@ -2091,6 +2091,30 @@ body::before {
   .explore-chip:hover { transform: none; }
 }
 .explore-hint { color: var(--muted); font-size: .82rem; font-weight: 600; }
+
+/* ===== v26. ART AS AMBIENT LAYER (user: artwork must blend into the page,
+   never look like a photo pasted on it). Visual-only: zero content changes. ===== */
+
+/* the DNA-capsule melts into the hero — screen blend makes its dark photo box
+   disappear; radial feather kills every hard edge on all sides */
+.hero::before {
+  mix-blend-mode: screen;
+  opacity: .92;
+  -webkit-mask-image: radial-gradient(72% 88% at 70% 50%, #000 26%, rgba(0, 0, 0, .58) 55%, transparent 84%);
+          mask-image: radial-gradient(72% 88% at 70% 50%, #000 26%, rgba(0, 0, 0, .58) 55%, transparent 84%);
+}
+
+/* hero scrim = soft vignette that melts into the page (no rectangle edges) */
+.hero {
+  background: radial-gradient(128% 138% at 50% 26%,
+    rgba(11, 17, 32, .88) 28%, rgba(11, 17, 32, .58) 62%, rgba(11, 17, 32, .22) 100%);
+}
+
+/* wide screens: zoom past the artwork's bright side bands so only its soft
+   dark atmosphere shows — the page reads as a layer, not a placed photo */
+@media (min-width: 1100px) {
+  body { background-size: 142% auto; background-position: center 18%; }
+}
 /* ============================================================
    DHANVANTARI — movie.css
    🎬 Cinematic ADME Journey Player styles
@@ -2738,7 +2762,7 @@ the ADME movie run in the <b>live preview panel</b>.</div>
     </g>
 
     <!-- moving particle (comet) -->
-    <g id="admeParticle" opacity="1" transform="translate(170 210.90822427700002)">
+    <g id="admeParticle" opacity="1" transform="translate(170 211.85104754300005)">
       <circle r="30" fill="url(#glow)"></circle>
       <circle r="12" fill="none" stroke="#7ef7c4" stroke-opacity=".5" stroke-width="1.5" class="particle-ring"></circle>
       <circle r="7.5" fill="#7ef7c4" stroke="#ecfeff" stroke-width="1.6"></circle>
