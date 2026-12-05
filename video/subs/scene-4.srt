@@ -1,0 +1,8 @@
+1
+00:00:00,000 --> 00:00:15,593
+Once in the blood, many drug molecules bind 
+to a carrier protein called albumin. Only the 
+free, unbound fraction is pharmacologically 
+active, while the bound pool acts as a 
+slow-release reservoir, gently sustaining the 
+drug's effect over time.

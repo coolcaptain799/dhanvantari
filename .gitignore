@@ -1,10 +1,4 @@
+.cache/
+Unselected files/
 node_modules/
-video/
-audio/
-uploads/
-tools/
-.npm/
-_build/
-*.mp4
-*.pdf
-.DS_Store
+__pycache__/

@@ -1,0 +1,58 @@
+{
+ "fps": 24,
+ "intro": 4.2,
+ "outro": 5.5,
+ "gap": 0.7,
+ "total": 129.06857099999996,
+ "scenes": [
+  {
+   "n": 1,
+   "start": 4.2,
+   "len": 17.000408,
+   "audio": 16.300408,
+   "audio_file": "audio/scene-1.mp3"
+  },
+  {
+   "n": 2,
+   "start": 21.200408,
+   "len": 17.496735,
+   "audio": 16.796735,
+   "audio_file": "audio/scene-2.mp3"
+  },
+  {
+   "n": 3,
+   "start": 38.697143,
+   "len": 15.615917999999999,
+   "audio": 14.915918,
+   "audio_file": "audio/scene-3.mp3"
+  },
+  {
+   "n": 4,
+   "start": 54.313061,
+   "len": 15.694286,
+   "audio": 14.994286,
+   "audio_file": "audio/scene-4.mp3"
+  },
+  {
+   "n": 5,
+   "start": 70.007347,
+   "len": 24.105714,
+   "audio": 23.405714,
+   "audio_file": "audio/scene-5.mp3"
+  },
+  {
+   "n": 6,
+   "start": 94.11306099999999,
+   "len": 15.250204,
+   "audio": 14.550204,
+   "audio_file": "audio/scene-6.mp3"
+  },
+  {
+   "n": 7,
+   "start": 109.36326499999998,
+   "len": 14.205305999999998,
+   "audio": 13.505306,
+   "audio_file": "audio/scene-7.mp3"
+  }
+ ]
+}

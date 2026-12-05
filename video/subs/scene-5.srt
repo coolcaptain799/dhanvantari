@@ -1,0 +1,12 @@
+1
+00:00:00,000 --> 00:00:24,006
+Blood from the intestine carries the drug 
+through the hepatic portal vein into the 
+liver, the body's great filter. Here, 
+first-pass metabolism begins. Phase one 
+modifies the molecule; phase two attaches a 
+large polar group, making it water-soluble 
+and ready for excretion. Much of the dose is 
+removed before it ever reaches the rest of 
+the body — a fraction called oral 
+bioavailability.
