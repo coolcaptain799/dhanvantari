@@ -325,3 +325,5 @@ const MEMORY = (() => {
 
   return { build, sectionStrip, wire, CURATED };
 })();
+
+window.MEMORY = window.MEMORY || MEMORY;

@@ -493,3 +493,5 @@ const ADME_MOVIE = (() => {
 
   return { open, close };
 })();
+
+window.ADME_MOVIE = window.ADME_MOVIE || ADME_MOVIE;

@@ -805,3 +805,5 @@ function mergeLabels(candidates, names) {
     pubchemCompound, pubchemSynonyms, openfdaCandidates, chemblMolecule, chemblMechanism, chemblTarget,
   };
 })();
+
+window.API = window.API || API;

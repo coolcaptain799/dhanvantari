@@ -274,3 +274,5 @@ const MOL3D = (() => {
 
   return { render, parseSdf, fetch3D };
 })();
+
+window.MOL3D = window.MOL3D || MOL3D;

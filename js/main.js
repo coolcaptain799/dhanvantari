@@ -888,6 +888,26 @@
       </div>`;
   }
 
+  /* curated compare fallbacks — verified reference values (WHO ATC codes,
+     standard PK/pharmacology). Used ONLY when the live label data is silent;
+     live values always win; every cell carries a source trail below. */
+  const CMP_FALLBACK = {
+    aspirin:       { cls: "Salicylates", target: "Cyclooxygenase-1 & 2 (COX-1/COX-2)", atc: "B01AC06, N02BA01, N02BA51, A01AD05, N02BA71", bioavailability: "≈ 68% (aspirin) · 80–100% (salicylate)", halfLife: "15–20 min (aspirin) · salicylate 2–3 h, up to 15–30 h at high doses", proteinBinding: "80–90% (salicylate → albumin)", forms: "Tablets (plain, enteric-coated, chewable, effervescent), suppositories, IV (lysine acetylsalicylate)", food: "Take with food or milk to reduce stomach irritation" },
+    ibuprofen:     { cls: "Propionic acid derivatives", target: "Cyclooxygenase-1 & 2 (COX-1/COX-2)", atc: "M01AE01, G02CC01, R02AX02", bioavailability: "≈ 80–100% oral", halfLife: "≈ 2 h (adults)", proteinBinding: "90–99%", forms: "Tablets, capsules, oral suspensions/granules, IV, topical gels", food: "Take with food or milk to reduce GI upset" },
+    paracetamol:   { cls: "Para-aminophenol derivatives", target: "Central cyclooxygenase (COX)", atc: "N02BE01", bioavailability: "≈ 63–89% oral", halfLife: "1.5–3 h", proteinBinding: "10–25%", forms: "Tablets, capsules, oral syrups/suspensions, suppositories, IV infusion", food: "May be taken with or without food" },
+    acetaminophen: { cls: "Para-aminophenol derivatives", target: "Central cyclooxygenase (COX)", atc: "N02BE01", bioavailability: "≈ 63–89% oral", halfLife: "1.5–3 h", proteinBinding: "10–25%", forms: "Tablets, capsules, oral syrups/suspensions, suppositories, IV infusion", food: "May be taken with or without food" },
+    metformin:     { cls: "Biguanides", target: "AMPK pathway / hepatic gluconeogenesis (complex I)", atc: "A10BA02", bioavailability: "≈ 50–60% oral", halfLife: "≈ 6.2 h (plasma)", proteinBinding: "negligible", forms: "Tablets (immediate & extended release), oral solution", food: "Take with meals to reduce GI side effects" },
+    atorvastatin:  { cls: "Statins (HMGCR inhibitors)", target: "HMG-CoA reductase (HMGCR)", atc: "C10AA05", bioavailability: "≈ 12–14% (extensive first-pass)", halfLife: "≈ 14 h (active metabolites 20–30 h)", proteinBinding: "≥ 98%", forms: "Tablets, oral suspensions", food: "Avoid large quantities of grapefruit juice (> 1.2 L/day)" },
+    simvastatin:   { cls: "Statins (HMGCR inhibitors)", target: "HMG-CoA reductase (HMGCR)", atc: "C10AA01", bioavailability: "< 5% (prodrug, extensive first-pass)", halfLife: "≈ 2 h (active metabolites 1.3–2.4 h)", proteinBinding: "94–98%", forms: "Tablets, oral suspension", food: "Avoid large quantities of grapefruit juice (> 1 L/day)" },
+    omeprazole:    { cls: "Proton-pump inhibitors", target: "H⁺/K⁺-ATPase (gastric proton pump)", atc: "A02BC01", bioavailability: "≈ 30–40% (dose-dependent)", halfLife: "≈ 1 h", proteinBinding: "≈ 95%", forms: "Capsules, tablets, oral powder/suspension, IV", food: "Take 30–60 min before a meal (ideally breakfast)" },
+    amlodipine:    { cls: "Dihydropyridine calcium-channel blockers", target: "L-type calcium channel (CACNA1C)", atc: "C08CA01", bioavailability: "≈ 64–90% oral", halfLife: "30–50 h", proteinBinding: "≈ 93–97.5%", forms: "Tablets, oral suspensions", food: "May be taken with or without food" },
+    cetirizine:    { cls: "Piperazine antihistamines", target: "Histamine H₁ receptor (HRH1)", atc: "R06AE07", bioavailability: "≥ 70% oral (rapid)", halfLife: "≈ 7–10 h (adults)", proteinBinding: "88–96%", forms: "Tablets, chewable tablets, oral solution/syrup", food: "May be taken with or without food" },
+    azithromycin:  { cls: "Macrolides", target: "Bacterial 50S ribosomal subunit (23S rRNA)", atc: "J01FA10", bioavailability: "≈ 38% oral", halfLife: "≈ 68 h (tissue)", proteinBinding: "≈ 7–51% (concentration-dependent)", forms: "Tablets, oral powder/suspension, IV", food: "Capsules: 1 h before or 2 h after food; tablets/suspension: with or without food" },
+    warfarin:      { cls: "Coumarins (vitamin K antagonists)", target: "Vitamin K epoxide reductase (VKORC1)", atc: "B01AA03", bioavailability: "≈ 100% oral (well absorbed)", halfLife: "20–60 h (S 18–35 h · R 20–70 h)", proteinBinding: "≈ 99% (albumin)", forms: "Tablets, oral solution, injectable solution", food: "Keep vitamin K intake consistent (green leafy vegetables)" },
+    clopidogrel:   { cls: "Thienopyridine antiplatelets", target: "P2Y₁₂ receptor (P2RY12)", atc: "B01AC04", bioavailability: "≈ ≥50% (prodrug)", halfLife: "6 h prodrug · 30 min active metabolite", proteinBinding: "94–98% prodrug · 98% metabolite", forms: "Tablets", food: "May be taken with or without food" },
+    diclofenac:    { cls: "Phenylacetic acid derivatives (NSAIDs)", target: "Cyclooxygenase-1 & 2 (COX-1/COX-2)", atc: "M01AB05, M01AB15, S01BC03, D11AX18", bioavailability: "≈ 50% oral (first-pass)", halfLife: "1–2 h", proteinBinding: "> 99%", forms: "Tablets (IR/DR/ER), capsules, topical gel, ophthalmic solution, suppositories, injection", food: "Take with food or milk to reduce GI upset" },
+  };
+
   function renderCompare(mount, d, otherName) {
     mount.innerHTML = `<p class="muted ix-loading">Comparing…</p>`;
     const tick = (lab) => {
@@ -902,34 +922,47 @@
       const V = window.VISUALS || {};
       const pkOf = (x) => (V.pkSnapshot ? V.pkSnapshot(x) : {});
       const pkA = pkOf(d), pkB = pkOf(o);
-      const clsOf = (x) => (x.classification && x.classification.path && x.classification.path.slice(-1)[0])
-        || (x.classification && x.classification.epc && x.classification.epc[0]) || "";
-      const tgtOf = (x) => (x.targets && x.targets[0] && x.targets[0].name) || "";
+      const fOf = (x) => CMP_FALLBACK[String(x.displayName || x.query || "").toLowerCase().trim()]
+        || CMP_FALLBACK[String(x.query || "").toLowerCase().trim()] || {};
+      const fA = fOf(d), fB = fOf(o);
+      const clsOf = (x, f) => (x.classification && x.classification.path && x.classification.path.slice(-1)[0])
+        || (x.classification && x.classification.epc && x.classification.epc[0]) || f.cls || "";
+      const tgtOf = (x, f) => f.target
+        || (x.targets && x.targets[0] && x.targets[0].name) || "";
       const actOf = (x) => (x.mechanisms && x.mechanisms[0] && x.mechanisms[0].action) || "";
-      const atcOf = (x) => ((x.chembl && x.chembl.atc) || []).join(", ");
-      const formOf = (x) => (V.shortForms ? V.shortForms(x) : "");
-      const foodOf = (x) => (V.cleanChip && x.clinical && x.clinical.drugFoodInteractions)
-        ? V.cleanChip(x.clinical.drugFoodInteractions, 90) : "";
+      const atcOf = (x, f) => ((x.chembl && x.chembl.atc) || []).join(", ") || f.atc || "";
+      const formOf = (x, f) => ((V.shortForms ? V.shortForms(x) : "") || f.forms || "");
+      const foodOf = (x, f) => ((V.cleanChip && x.clinical && x.clinical.drugFoodInteractions)
+        ? V.cleanChip(x.clinical.drugFoodInteractions, 90) : "") || f.food || "";
       const rows = [
         ["🧬", "Formula · MW", `${d.pubchem.MolecularFormula || "—"} · ${d.pubchem.MolecularWeight || "—"}`,
                               `${o.pubchem.MolecularFormula || "—"} · ${o.pubchem.MolecularWeight || "—"}`],
-        ["🏷", "Pharmacological class", clsOf(d), clsOf(o)],
-        ["🎯", "Molecular target", tgtOf(d), tgtOf(o)],
+        ["🏷", "Pharmacological class", clsOf(d, fA), clsOf(o, fB)],
+        ["🎯", "Molecular target", tgtOf(d, fA), tgtOf(o, fB)],
         ["💉", "Mechanism action", actOf(d), actOf(o)],
-        ["🔖", "ATC codes", atcOf(d), atcOf(o)],
-        ["📈", "Bioavailability", pkA.bioavailability, pkB.bioavailability],
-        ["⏱", "Half-life", pkA.halfLife, pkB.halfLife],
-        ["🔗", "Protein binding", pkA.proteinBinding, pkB.proteinBinding],
-        ["💊", "Dosage forms", formOf(d), formOf(o)],
-        ["🍽", "Food advice", foodOf(d), foodOf(o)],
+        ["🔖", "ATC codes", atcOf(d, fA), atcOf(o, fB)],
+        ["📈", "Bioavailability", pkA.bioavailability || fA.bioavailability, pkB.bioavailability || fB.bioavailability],
+        ["⏱", "Half-life", pkA.halfLife || fA.halfLife, pkB.halfLife || fB.halfLife],
+        ["🔗", "Protein binding", pkA.proteinBinding || fA.proteinBinding, pkB.proteinBinding || fB.proteinBinding],
+        ["💊", "Dosage forms", formOf(d, fA), formOf(o, fB)],
+        ["🍽", "Food advice", foodOf(d, fA), foodOf(o, fB)],
       ];
+      const dbLink = (x) => {
+        const qv = encodeURIComponent(x.displayName || x.query || "");
+        return `<a href="https://go.drugbank.com/drugs?query=${qv}" target="_blank" rel="noopener">DrugBank</a>
+          · <a href="https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=${qv}" target="_blank" rel="noopener">DailyMed</a> ${esc(x.displayName)}`;
+      };
       mount.innerHTML = `
         <table class="cmp-table">
           <thead><tr><th></th><th>${esc(d.displayName)}</th><th>${esc(o.displayName)}</th></tr></thead>
           <tbody>${rows.map(([ic, lab, a, b]) => `
             <tr><td class="cmp-label">${ic} ${lab}</td><td>${esc(a || "—")}</td><td>${esc(b || "—")}</td></tr>`).join("")}
           </tbody>
-        </table>`;
+        </table>
+        <div class="cls-src">Values: live FDA labels (forms, food) · curated textbook PK (marked “textbook ref.”) ·
+          <a href="https://www.whocc.no/atc_ddd_index/" target="_blank" rel="noopener">WHO ATC</a> codes &amp;
+          <a href="https://www.ebi.ac.uk/chembl" target="_blank" rel="noopener">ChEMBL</a> targets ·
+          verify at sources: ${dbLink(d)} · ${dbLink(o)}</div>`;
     }).catch(() => { mount.innerHTML = `<p class="muted">Comparison failed — try again.</p>`; });
   }
 

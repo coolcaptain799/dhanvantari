@@ -105,6 +105,10 @@ const VISUALS = (() => {
     amoxicillin:  { bioavailability: "≈ 80–90% oral", halfLife: "≈ 1 h", proteinBinding: "≈ 17–20%" },
     cetirizine:   { bioavailability: "high oral (rapid absorption)", halfLife: "≈ 7–10 h (adults)", proteinBinding: "≈ 93%" },
     azithromycin: { bioavailability: "≈ 38% oral", halfLife: "≈ 68 h (tissue)", proteinBinding: "≈ 7–51% (dose-dependent)" },
+    warfarin:     { bioavailability: "≈ 100% oral (well absorbed)", halfLife: "20–60 h (S 18–35 h · R 20–70 h)", proteinBinding: "≈ 99% (albumin)" },
+    clopidogrel:  { bioavailability: "≈ ≥50% (prodrug)", halfLife: "6 h prodrug · 30 min active metabolite", proteinBinding: "94–98% prodrug · 98% metabolite" },
+    diclofenac:   { bioavailability: "≈ 50% oral (first-pass)", halfLife: "1–2 h", proteinBinding: "> 99%" },
+    simvastatin:  { bioavailability: "< 5% (prodrug, extensive first-pass)", halfLife: "≈ 2 h (active metabolites 1.3–2.4 h)", proteinBinding: "94–98%" },
   };
   // ---- Mechanism flowchart steps per drug (target → pathway → outcome).
   // Short textbook FACTS (not prose) driving the animated MOA flowchart. ----
@@ -890,3 +894,5 @@ const VISUALS = (() => {
   }
   return { renderAdme, renderPd, renderPkCurve, escapeHtml, textbook: curated, cleanChip, shortForms, saltForm, pkSnapshot };
 })();
+
+window.VISUALS = window.VISUALS || VISUALS;

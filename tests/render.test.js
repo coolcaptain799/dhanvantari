@@ -400,6 +400,24 @@ const assert = (cond, label) => {
   // let the ADME autoplay tick a few frames without crashing
   await new Promise(r => setTimeout(r, 1200));
   assert(autoScrolls === 0, "autoplay never scrolls the page (viewer stays in control)");
+
+  // compare tool: every cell must fill with real data — zero "—" gaps
+  const cmpBtn = window.document.querySelector("#cmpTool .cmp-go");
+  if (cmpBtn) {
+    window.document.querySelector("#cmpTool .cmp-input").value = "Ibuprofen";
+    cmpBtn.click();
+    for (let i = 0; i < 48; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      const t = window.document.querySelector("#cmpTool .cmp-table");
+      if (t && t.querySelectorAll("tbody td").length >= 20) break;
+    }
+    const cells = [...window.document.querySelectorAll("#cmpTool .cmp-table tbody td")].map(td => td.textContent.trim());
+    const gaps = cells.filter(c => c === "—" || c === "");
+    assert(cells.length >= 20 && gaps.length === 0,
+      "compare table fully filled — zero gaps (" + gaps.length + " empty of " + cells.length + " cells)");
+  } else {
+    assert(false, "compare tool present");
+  }
   // undici (Node's fetch) throws internal assert(!this.paused) noise when a live-API
   // request is aborted by our latency timeout — environment noise, not an app error.
   const realErrors = errors.filter(e => !/assert\(!this\.paused\)/.test(e));
