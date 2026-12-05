@@ -2047,6 +2047,50 @@ body::before {
   letter-spacing: .02em; text-align: center;
 }
 .pdb-img-rel { margin-top: 0; }
+
+/* ===== v25. ENTRY ART + ENGAGEMENT LAYER (user brief) =====
+   Hero entry wears the DNA-capsule artwork (image-46 look) over the site-wide
+   DNA-glow background (image-47). Plus: reading progress, gentle section
+   reveals, and "keep exploring" chips so visitors stay, read and understand. */
+
+/* entry background: dark scrim so the capsule art reads like the mockup */
+.hero { background: linear-gradient(rgba(11, 17, 32, .80), rgba(11, 17, 32, .58)); }
+.hero::before {
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, .2) 0%, rgba(0, 0, 0, .7) 32%, #000 60%);
+          mask-image: linear-gradient(100deg, rgba(0, 0, 0, .2) 0%, rgba(0, 0, 0, .7) 32%, #000 60%);
+}
+
+/* reading progress bar — a quiet invitation to read to the end */
+.read-progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 999;
+  background: linear-gradient(90deg, var(--teal), var(--violet), var(--pink));
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform .12s linear;
+  pointer-events: none;
+}
+
+/* gentle reveals — user-driven only (never moves content on its own) */
+.report-section.reveal { opacity: 0; transform: translateY(10px);
+  transition: opacity .55s ease, transform .55s ease; }
+.report-section.reveal.revealed { opacity: 1; transform: none; }
+
+/* keep-exploring chips at the end of every report */
+.explore-more {
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+  margin: 22px 2px 4px; padding: 15px 18px;
+  background: linear-gradient(120deg, rgba(45, 212, 191, .10), rgba(139, 92, 246, .10));
+  border: 1px solid rgba(45, 212, 191, .28); border-radius: 15px;
+}
+.explore-l { font-weight: 800; color: var(--teal); font-size: .95rem; }
+.explore-chip { cursor: pointer; transition: transform .18s ease, border-color .18s ease; }
+.explore-chip:hover { transform: translateY(-2px); border-color: var(--teal); }
+
+@media (prefers-reduced-motion: reduce) {
+  .report-section.reveal { opacity: 1; transform: none; transition: none; }
+  .read-progress { transition: none; }
+  .explore-chip:hover { transform: none; }
+}
+.explore-hint { color: var(--muted); font-size: .82rem; font-weight: 600; }
 /* ============================================================
    DHANVANTARI — movie.css
    🎬 Cinematic ADME Journey Player styles
@@ -2310,6 +2354,7 @@ Search: <b>aspirin</b> — hero, all 14 report sections, Memory Lab &amp; Study 
 Search boxes are frozen here (offline preview); the <b>live preview panel</b> runs the
 real interactive site where any drug works.</div>
 
+  <div class="read-progress" id="readProgress" aria-hidden="true" style="transform: scaleX(0);"></div>
 
   <!-- ================= HEADER ================= -->
   <header class="site-head">
@@ -2693,7 +2738,7 @@ real interactive site where any drug works.</div>
     </g>
 
     <!-- moving particle (comet) -->
-    <g id="admeParticle" opacity="1" transform="translate(170 209.680668926)">
+    <g id="admeParticle" opacity="1" transform="translate(170 214.8047858690001)">
       <circle r="30" fill="url(#glow)"></circle>
       <circle r="12" fill="none" stroke="#7ef7c4" stroke-opacity=".5" stroke-width="1.5" class="particle-ring"></circle>
       <circle r="7.5" fill="#7ef7c4" stroke="#ecfeff" stroke-width="1.6"></circle>
@@ -3341,6 +3386,10 @@ real interactive site where any drug works.</div>
         </div>
         <p class="muted shelf-tip">💡 Exam tip: KD Tripathi for Indian exams · Lippincott for quick revision · Goodman &amp; Gilman when you want the full mechanism.</p>
       </section>
+
+      <div class="explore-more"><span class="explore-l">Keep exploring →</span>
+      <button type="button" class="df-chip explore-chip" data-drug="paracetamol">Paracetamol</button><button type="button" class="df-chip explore-chip" data-drug="ibuprofen">Ibuprofen</button><button type="button" class="df-chip explore-chip" data-drug="warfarin">Warfarin</button><button type="button" class="df-chip explore-chip" data-drug="metformin">Metformin</button><button type="button" class="df-chip explore-chip" data-drug="atorvastatin">Atorvastatin</button><button type="button" class="df-chip explore-chip" data-drug="omeprazole">Omeprazole</button><button type="button" class="df-chip explore-chip" data-drug="azithromycin">Azithromycin</button>
+      <span class="explore-hint">— tap any drug to build its full report</span></div>
 
       <p class="disclaimer">
         ⚕ <strong>Educational &amp; research reference only — not medical advice.</strong>

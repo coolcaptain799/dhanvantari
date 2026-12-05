@@ -2044,3 +2044,47 @@ body::before {
   letter-spacing: .02em; text-align: center;
 }
 .pdb-img-rel { margin-top: 0; }
+
+/* ===== v25. ENTRY ART + ENGAGEMENT LAYER (user brief) =====
+   Hero entry wears the DNA-capsule artwork (image-46 look) over the site-wide
+   DNA-glow background (image-47). Plus: reading progress, gentle section
+   reveals, and "keep exploring" chips so visitors stay, read and understand. */
+
+/* entry background: dark scrim so the capsule art reads like the mockup */
+.hero { background: linear-gradient(rgba(11, 17, 32, .80), rgba(11, 17, 32, .58)); }
+.hero::before {
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, .2) 0%, rgba(0, 0, 0, .7) 32%, #000 60%);
+          mask-image: linear-gradient(100deg, rgba(0, 0, 0, .2) 0%, rgba(0, 0, 0, .7) 32%, #000 60%);
+}
+
+/* reading progress bar — a quiet invitation to read to the end */
+.read-progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 999;
+  background: linear-gradient(90deg, var(--teal), var(--violet), var(--pink));
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform .12s linear;
+  pointer-events: none;
+}
+
+/* gentle reveals — user-driven only (never moves content on its own) */
+.report-section.reveal { opacity: 0; transform: translateY(10px);
+  transition: opacity .55s ease, transform .55s ease; }
+.report-section.reveal.revealed { opacity: 1; transform: none; }
+
+/* keep-exploring chips at the end of every report */
+.explore-more {
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+  margin: 22px 2px 4px; padding: 15px 18px;
+  background: linear-gradient(120deg, rgba(45, 212, 191, .10), rgba(139, 92, 246, .10));
+  border: 1px solid rgba(45, 212, 191, .28); border-radius: 15px;
+}
+.explore-l { font-weight: 800; color: var(--teal); font-size: .95rem; }
+.explore-chip { cursor: pointer; transition: transform .18s ease, border-color .18s ease; }
+.explore-chip:hover { transform: translateY(-2px); border-color: var(--teal); }
+
+@media (prefers-reduced-motion: reduce) {
+  .report-section.reveal { opacity: 1; transform: none; transition: none; }
+  .read-progress { transition: none; }
+  .explore-chip:hover { transform: none; }
+}
+.explore-hint { color: var(--muted); font-size: .82rem; font-weight: 600; }

@@ -48,6 +48,38 @@
     // year in footer
     const yearEl = $("#year");
     if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    /* engagement: reading progress bar (quiet invitation to read to the end) */
+    const bar = document.getElementById("readProgress");
+    if (bar) {
+      const upd = () => {
+        const h = document.documentElement;
+        const max = h.scrollHeight - h.clientHeight;
+        bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, (h.scrollTop || 0) / max) : 0) + ")";
+      };
+      window.addEventListener("scroll", upd, { passive: true });
+      upd();
+    }
+    /* engagement: gentle section reveals (user-driven only — content never
+       moves on its own; skipped for reduced-motion) */
+    if ("IntersectionObserver" in window &&
+        !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      window._dhReveal = new window.IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add("revealed"); window._dhReveal.unobserve(e.target); }
+      }), { threshold: 0.04 });
+    }
+    /* engagement: "keep exploring" chips run a fresh search */
+    document.addEventListener("click", (ev) => {
+      const chip = ev.target && ev.target.closest && ev.target.closest(".explore-chip");
+      if (!chip) return;
+      const input = document.getElementById("drugSearch");
+      const form = document.getElementById("searchForm");
+      if (input && form) {
+        input.value = chip.getAttribute("data-drug") || chip.textContent;
+        form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+        if (input.scrollIntoView) input.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
   });
 
   /* ---------- external links: ONE click opens the real website ----------
@@ -395,6 +427,8 @@
 
       ${studyShelf()}
 
+      ${exploreChips(d)}
+
       <p class="disclaimer">
         ⚕ <strong>Educational &amp; research reference only — not medical advice.</strong>
         Data is aggregated live from public sources (PubChem, OpenFDA, ChEMBL). Always verify against
@@ -468,6 +502,11 @@
     results.querySelector(".print-btn")?.addEventListener("click", () => {
       try { window.print(); } catch (e) { /* headless */ }
     });
+    if (window._dhReveal) {
+      results.querySelectorAll(".report-section").forEach(s => {
+        s.classList.add("reveal"); window._dhReveal.observe(s);
+      });
+    }
     const nav = results.querySelector(".sec-nav");
     if (!nav) return;
     nav.addEventListener("click", (e) => {
@@ -973,6 +1012,18 @@
   }
 
   /* ---- the student bookshelf: standard textbooks, placed after Sources ---- */
+  /* ---------- keep exploring (engagement: help visitors stay & learn) ---------- */
+  function exploreChips(d) {
+    const cur = String(d.displayName || "").toLowerCase();
+    const pool = ["Paracetamol", "Ibuprofen", "Warfarin", "Metformin", "Atorvastatin",
+      "Omeprazole", "Azithromycin", "Amlodipine", "Clopidogrel", "Cetirizine",
+      "Diclofenac", "Simvastatin", "Amoxicillin", "Aspirin"];
+    const picks = pool.filter(n => n.toLowerCase() !== cur).slice(0, 7);
+    return `<div class="explore-more"><span class="explore-l">Keep exploring →</span>
+      ${picks.map(n => `<button type="button" class="df-chip explore-chip" data-drug="${n.toLowerCase()}">${n}</button>`).join("")}
+      <span class="explore-hint">— tap any drug to build its full report</span></div>`;
+  }
+
   function studyShelf() {
     const pharmaco = [
       ["Essentials of Medical Pharmacology", "K. D. Tripathi", "The Indian B.Pharm &amp; MBBS standard — classifications, doses and exam-ready tables. Start here.", "📖"],

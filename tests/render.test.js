@@ -368,6 +368,8 @@ const assert = (cond, label) => {
   assert(/Reactome/.test(window.document.querySelector("#sec-network").innerHTML) &&
          /string-db\.org/.test(window.document.querySelector("#sec-network").innerHTML),
     "network panel links real pathway + interaction databases");
+  assert(window.document.querySelectorAll("#results .explore-more .explore-chip").length >= 5,
+    "keep-exploring chips invite the visitor to continue reading (engagement)");
 
   // ---- external links work everywhere (or surface a copyable URL) ----
   assert([...window.document.querySelectorAll('a[target="_blank"]')].every(a => /^https?:\/\/[^\/]+./.test(a.href)),
