@@ -39,7 +39,7 @@ global.requestAnimationFrame = window.requestAnimationFrame.bind(window);
 global.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
 
 // load the app scripts exactly as index.html does
-for (const f of ["js/art-data.js", "js/structure-data.js", "js/api.js", "js/mol3d.js", "js/visuals.js", "js/adme-movie.js", "js/memory.js", "js/molecular-data.js", "js/molecular.js", "js/main.js"]) {
+for (const f of ["js/art-data.js", "js/structure-data.js", "js/api.js", "js/mol3d.js", "js/visuals.js", "js/adme-movie.js", "js/memory.js", "js/molecular-data.js", "js/protein-art.js", "js/molecular.js", "js/main.js"]) {
   const code = fs.readFileSync(path.join(ROOT, f), "utf8");
   (0, eval)(code.replace(/const (API|MOL3D|VISUALS|ADME_MOVIE|MEMORY) =/g, "window.$1 =")); // expose module globals
   global.API = window.API; global.MOL3D = window.MOL3D; global.VISUALS = window.VISUALS;
@@ -277,6 +277,10 @@ const assert = (cond, label) => {
     "aspirin target panel names real proteins with verified UniProt IDs");
   assert(/chr9|9q33/.test(window.document.querySelector("#sec-targets").textContent),
     "gene locus (chromosome position) shown");
+  assert(/data:image\/jpeg;base64/.test(window.document.querySelector("#sec-targets .mol-protein-img").getAttribute("src")),
+    "target protein molecule image embedded (renders in every preview)");
+  assert(/data:image\/jpeg;base64/.test(window.document.querySelector("#sec-docking .pdb-img").getAttribute("src")),
+    "complex structure image embedded (renders in every preview)");
   assert(window.document.querySelector("#sec-docking") !== null &&
          /3N8Y/.test(window.document.querySelector("#sec-docking").textContent),
     "section 12 — docking panel cites the verified experimental complex (aspirin-acetylated COX-1)");

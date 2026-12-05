@@ -1925,3 +1925,15 @@ body {
   .pdb-hero-side { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) { .dock-anim { animation: none; } }
+
+/* professor-grade details: species chip, related structure, affinity stats */
+.pdb-org { background: rgba(52, 211, 153, .13); color: var(--green); }
+.pdb-related { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.pdb-img-rel { margin-top: 10px; }
+.mol-aff em { font-style: normal; opacity: .8; font-size: .92em; }
+
+/* target-protein molecule images (embedded data-URIs, preview-proof) */
+.mol-protein-img-wrap { margin: -4px -4px 10px; }
+.mol-protein-img { width: 100%; border-radius: 11px; border: 1px solid var(--line);
+  background: #0a0f1d; display: block; }
+.mol-protein-img-wrap .mol-mini { display: block; margin-top: 5px; font-size: .74rem; }

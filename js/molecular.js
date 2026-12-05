@@ -46,6 +46,9 @@ window.MOLECULAR = (function () {
             <circle cx="${armDot(n.map_location)}" cy="9" r="4.5" fill="var(--accent)"/></svg>
           <span class="gene-locus-t">${esc(n.chromosome ? "chr" + n.chromosome : "")} ${esc(n.map_location)}</span>` : "";
         return `<div class="mol-target-card">
+          ${(g.img_pdb && window.PROTEIN_ART && window.PROTEIN_ART[g.img_pdb]) ? `<div class="mol-protein-img-wrap">
+            <img class="mol-protein-img" src="${window.PROTEIN_ART[g.img_pdb]}" alt="Target protein structure ${esc(g.img_pdb)}"/>
+            <span class="mol-mini">${esc(g.img_note || "")}</span></div>` : ""}
           <div class="mol-tc-head">
             <span class="mol-gene-badge">${esc(g.symbol)}</span>
             <span class="mol-prot-name">${esc(u.name || n.name || g.symbol)}</span>
@@ -53,7 +56,7 @@ window.MOLECULAR = (function () {
           <div class="mol-tc-body">
             ${u.acc ? `<a class="mol-acc" href="${esc(u.url)}" target="_blank" rel="noopener">UniProt ${esc(u.acc)}</a>` : ""}
             ${u.length ? `<span class="mol-mini">🧬 ${u.length} aa</span>` : ""}
-            ${a ? `<span class="mol-mini mol-aff" title="${a.n_measurements} measured IC50 values (ChEMBL)">⚡ pIC50 ${esc(a.pchembl_median)} · ${esc(a.action || "inhibitor")}</span>` : ""}
+            ${a ? `<span class="mol-mini mol-aff" title="${a.n_measurements} measured value(s), ChEMBL ${esc(a.target_chembl_id)}">⚡ pIC50 ${esc(a.pchembl_median)}${a.n_measurements > 1 ? ` <em>(n=${a.n_measurements}, ${esc(a.pchembl_min)}–${esc(a.pchembl_max)})</em>` : ` <em>(n=1)</em>`}${a.target_specific ? "" : " · family-level target"}</span>` : ""}
           </div>
           ${u.function ? `<p class="mol-tc-fn">${esc(u.function)}</p>` : ""}
           ${locus ? `<div class="mol-locus-row">${locus}
@@ -65,6 +68,9 @@ window.MOLECULAR = (function () {
       }).join("");
 
       const ribo = key === "azithromycin" ? `<div class="mol-target-card mol-ribo">
+          ${(card.ribo_img && window.PROTEIN_ART && window.PROTEIN_ART[card.ribo_img]) ? `<div class="mol-protein-img-wrap">
+            <img class="mol-protein-img" src="${window.PROTEIN_ART[card.ribo_img]}" alt="Ribosome structure ${esc(card.ribo_img)}"/>
+            <span class="mol-mini">${esc(card.ribo_note || "")}</span></div>` : ""}
           <div class="mol-tc-head"><span class="mol-gene-badge">23S rRNA</span>
             <span class="mol-prot-name">Bacterial 50S ribosomal subunit</span></div>
           <p class="mol-tc-fn">Azithromycin's target is RNA, not a human protein: it locks the
@@ -125,22 +131,34 @@ window.MOLECULAR = (function () {
 
     if (card && card.pdb) {
       const p = card.pdb;
+      const groups = (p.contactGroups && p.contactGroups.length) ? p.contactGroups
+        : [{ label: "Binding-site contacts (computed from the structure, 4 Å)", residues: p.contacts || [] }];
+      const rel = p.related;
       return `<div class="pdb-hero">
           <div class="pdb-hero-main">
             <div class="pdb-title-row">
               <span class="pdb-id">PDB <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.id)}</a></span>
               <span class="pdb-badge">${esc(p.method)}${p.resolution ? " · " + esc(p.resolution) + " Å" : ""}</span>
+              ${p.organism ? `<span class="pdb-badge pdb-org" title="source organism of the crystallised protein">🧬 ${esc(p.organism)}</span>` : ""}
             </div>
             <div class="pdb-label">${esc(p.label)}</div>
             <p class="pdb-note">${esc(card.pdbNote || "")}</p>
-            <div class="res-chip-row"><span class="res-chip-h">Binding-site contacts (computed from the structure, 4 Å):</span>
-              ${(p.contacts || []).map(r => `<span class="res-chip" title="residue within 4 Å of the bound ligand">${esc(r)}</span>`).join("") || "<span class='mol-mini'>—</span>"}</div>
+            ${groups.map(g => `<div class="res-chip-row"><span class="res-chip-h">${esc(g.label)}:</span>
+              ${(g.residues || []).map(r => `<span class="res-chip" title="residue within 4 Å (computed from deposited coordinates)">${esc(r)}</span>`).join("") || "<span class='mol-mini'>—</span>"}</div>`).join("")}
             <a class="mol-mini-link" href="${esc(p.url)}" target="_blank" rel="noopener">Explore the 3D structure at RCSB ↗</a>
+            ${rel ? `<div class="pdb-related"><span class="pdb-badge">Related structure</span>
+              <a class="mol-mini-link" href="${esc(rel.url)}" target="_blank" rel="noopener">PDB ${esc(rel.id)}</a>
+              <span class="mol-mini">${esc(rel.label)}${rel.organism ? " · " + esc(rel.organism) : ""}</span>
+              ${(rel.contactGroups || []).map(g => `<div class="res-chip-row"><span class="res-chip-h">${esc(g.label)}:</span>
+                ${(g.residues || []).map(r => `<span class="res-chip">${esc(r)}</span>`).join("")}</div>`).join("")}</div>` : ""}
           </div>
           <div class="pdb-hero-side">
             <img class="pdb-img" alt="Structure ${esc(p.id)} at RCSB PDB"
-              src="https://cdn.rcsb.org/images/structures/${esc(p.id.toLowerCase())}_model-1.jpeg"
+              src="${(window.PROTEIN_ART && window.PROTEIN_ART[p.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(p.id).toLowerCase() + "_assembly-1.jpeg")}"
               onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>
+            ${rel ? `<img class="pdb-img pdb-img-rel" alt="Structure ${esc(rel.id)} at RCSB PDB"
+              src="${(window.PROTEIN_ART && window.PROTEIN_ART[rel.id]) || ("https://cdn.rcsb.org/images/structures/pdb/" + String(rel.id).toLowerCase() + "_assembly-1.jpeg")}"
+              onerror="this.classList.add('pdb-img-fallback');this.removeAttribute('src')"/>` : ""}
           </div>
         </div>
         ${steps}
