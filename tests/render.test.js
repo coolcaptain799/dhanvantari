@@ -209,6 +209,9 @@ const assert = (cond, label) => {
   const tab3d = window.document.querySelector('.struct-tab[data-view="3d"]');
   tab3d.dispatchEvent(new window.Event("click", { bubbles: true }));
   assert(window.document.getElementById("structView3d").innerHTML.length > 0, "3D viewer mounts on tab click");
+  assert(window.document.getElementById("structView3d").getAttribute("data-cid") === "2244" &&
+         window.document.getElementById("structView3d").getAttribute("data-mol"),
+    "3D container carries cid/mol attrs (frozen previews boot the viewer too)");
 
   // ---- cinematic ADME movie player ----
   window.document.getElementById("movieBtn").dispatchEvent(new window.Event("click", { bubbles: true }));

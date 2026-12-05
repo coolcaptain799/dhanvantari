@@ -289,7 +289,7 @@
                    src="${esc(structImg(d))}"
                    onerror="this.onerror=null;this.src=(window.STRUCTURE_PLACEHOLDER||'');">
             </div>
-            <div id="structView3d" class="hidden"></div>
+            <div id="structView3d" class="hidden" data-cid="${d.pubchem.cid}" data-mol="${esc(structKeyFor(d) || d.query)}"></div>
             <div class="structure-chips">
               ${p.cid ? `<a class="src-chip" href="${esc(p.pageUrl)}" target="_blank" rel="noopener">PubChem CID ${p.cid}</a>` : ""}
               ${p.InChIKey ? `<span class="src-chip ghost">InChIKey: ${esc(p.InChIKey)}</span>` : ""}
