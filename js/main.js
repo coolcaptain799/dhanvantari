@@ -46,7 +46,8 @@
     });
 
     // year in footer
-    $("#year").textContent = new Date().getFullYear();
+    const yearEl = $("#year");
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
   });
 
   /* ---------- external links: ONE click opens the real website ----------

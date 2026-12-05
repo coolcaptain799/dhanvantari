@@ -781,7 +781,7 @@ function mergeLabels(candidates, names) {
         action: m.action_type,
         description: m.mechanism_of_action,
         targetId: m.target_chembl_id,
-        refs: (m.mechanism_refs || []).map(r => ({ id: r.ref_id, type: r.ref_type, url: r.ref_url })),
+        refs: (m.mechanism_refs || []).map(r => ({ id: r.ref_id, type: r.ref_type, url: (r.ref_url || "").replace(/^http:\/\//, "https://") })),
       })),
 
       targets: targets.map(t => ({

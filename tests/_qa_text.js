@@ -10,7 +10,7 @@ const dom = new JSDOM(`<!DOCTYPE html><html><body>
     <div id="quickChips"></div><button id="heroTry"></button>
   </section>
   <div class="loader hidden" id="loader"><p id="loadText">Contacting free databases…</p></div>
-  <div id="results"></div>
+  <div id="results"></div><span id="year"></span>
 </body></html>`, { pretendToBeVisual: true, url: "http://localhost/" });
 
 const { window } = dom;
@@ -27,7 +27,7 @@ if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addListener
 global.requestAnimationFrame = window.requestAnimationFrame.bind(window);
 global.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
 
-for (const f of ["js/art-data.js", "js/structure-data.js", "js/api.js", "js/mol3d.js", "js/visuals.js", "js/adme-movie.js", "js/memory.js", "js/main.js"]) {
+for (const f of ["js/art-data.js", "js/structure-data.js", "js/api.js", "js/mol3d.js", "js/visuals.js", "js/adme-movie.js", "js/memory.js", "js/molecular-data.js", "js/protein-art.js", "js/molecular.js", "js/main.js"]) {
   const code = fs.readFileSync(path.join(ROOT, f), "utf8");
   (0, eval)(code.replace(/const (API|MOL3D|VISUALS|ADME_MOVIE|MEMORY) =/g, "window.$1 ="));
   global.API = window.API; global.MOL3D = window.MOL3D; global.VISUALS = window.VISUALS;
