@@ -2115,6 +2115,47 @@ body::before {
 @media (min-width: 1100px) {
   body { background-size: 142% auto; background-position: center 18%; }
 }
+
+/* ===== v27. CONTENT INSIDE THE BACKGROUND (user brief: the layout sits
+   directly in the background — neat & attractive). ZERO data changes:
+   only surfaces melt so the DNA-glow flows behind the content. ===== */
+
+/* every report shell becomes glass — content lives INSIDE the background */
+#results .report-section, #results .card {
+  background: linear-gradient(180deg, rgba(15, 22, 38, .30), rgba(11, 17, 30, .22));
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+          backdrop-filter: blur(10px) saturate(1.12);
+  border: 1px solid rgba(148, 163, 184, .12);
+  box-shadow: 0 16px 44px rgba(2, 8, 23, .20);
+}
+
+/* readability halo — text floats crisply on the glow without boxes */
+#results .report-section p, #results .report-section li,
+#results .report-section td, #results .report-section th,
+#results .report-section dd, #results .report-section dt,
+#results .report-section h3, #results .report-section h4 {
+  text-shadow: 0 1px 10px rgba(4, 10, 24, .88), 0 0 24px rgba(4, 10, 24, .62);
+}
+
+/* dense data surfaces keep a gentle veil so every number stays crisp */
+#results table, #results table td, #results table th,
+.mem-card, .src-row, .gen-row {
+  background: rgba(9, 14, 26, .44);
+}
+
+/* hero search card + feature tiles share the same glass language */
+.search-card {
+  background:
+    linear-gradient(170deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 45%),
+    rgba(15, 23, 42, .34);
+  -webkit-backdrop-filter: blur(15px) saturate(1.16);
+          backdrop-filter: blur(15px) saturate(1.16);
+}
+.hero-feat {
+  -webkit-backdrop-filter: blur(9px);
+          backdrop-filter: blur(9px);
+  background: rgba(255, 255, 255, .05);
+}
 /* ============================================================
    DHANVANTARI — movie.css
    🎬 Cinematic ADME Journey Player styles
@@ -2762,7 +2803,7 @@ the ADME movie run in the <b>live preview panel</b>.</div>
     </g>
 
     <!-- moving particle (comet) -->
-    <g id="admeParticle" opacity="1" transform="translate(170 211.85104754300005)">
+    <g id="admeParticle" opacity="1" transform="translate(170 226.63279351099987)">
       <circle r="30" fill="url(#glow)"></circle>
       <circle r="12" fill="none" stroke="#7ef7c4" stroke-opacity=".5" stroke-width="1.5" class="particle-ring"></circle>
       <circle r="7.5" fill="#7ef7c4" stroke="#ecfeff" stroke-width="1.6"></circle>
